@@ -46,7 +46,7 @@ function Letter({ char, index, count, progress }: { char: string; index: number;
 }
 
 /** The widest part of the pointer's tail, as a fraction of the headline's type size. */
-const INK_WIDTH = 0.175
+const INK_WIDTH = 0.21
 /** The points along the tail, and how closely each follows the one ahead of it (per frame at 60 a second). */
 const INK_NODES = 18
 const INK_FOLLOW = 0.37
