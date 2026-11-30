@@ -4,7 +4,6 @@ export const SITE = {
   role: 'Full-stack web developer',
   nav: [
     { label: 'Work', href: '#work' },
-    { label: 'What I build', href: '#build' },
     { label: 'About', href: '#about' },
     { label: 'Contact', href: '#contact' },
   ],

@@ -6,8 +6,8 @@ import { cn } from '@/lib/cn'
 import { blurIn } from './Reveal'
 
 /**
- * Page section: registers its background scene, lays a soft scrim over the
- * animated background so type stays legible, and centres the content column.
+ * Page section: lays a soft scrim over the strands that run behind the page,
+ * so type stays legible, and centres the content column.
  */
 export function Section({
   id,
@@ -29,7 +29,7 @@ export function Section({
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            'linear-gradient(180deg, rgb(5 6 26 / 0) 0%, rgb(5 6 26 / 0.5) 16%, rgb(5 6 26 / 0.5) 84%, rgb(5 6 26 / 0) 100%)',
+            'linear-gradient(180deg, rgb(0 0 0 / 0) 0%, rgb(0 0 0 / 0.45) 16%, rgb(0 0 0 / 0.45) 84%, rgb(0 0 0 / 0) 100%)',
         }}
       />
       <div className="relative mx-auto max-w-[76rem] px-5 sm:px-8">{children}</div>

@@ -5,8 +5,6 @@ import { cn } from '@/lib/cn'
 
 const SECTIONS = [
   { id: 'top', label: 'Intro' },
-  { id: 'build', label: 'What I build' },
-  { id: 'stack', label: 'Full stack' },
   { id: 'about', label: 'About' },
   { id: 'work', label: 'Work' },
   { id: 'work-projects', label: 'Projects' },

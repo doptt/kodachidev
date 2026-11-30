@@ -160,6 +160,7 @@ export function WorkIntro({ onEntered, onExited, onProgress }: WorkIntroProps) {
         ref={runInRef}
         aria-hidden="true"
         data-bg-scene="blackhole"
+        data-strands-turn
         className={cn('relative', reduced ? 'h-[60lvh]' : 'h-[150lvh]')}
       >
         {/* Stars scroll up into view over the second half of that fade, thin at first */}

@@ -11,8 +11,7 @@ import { DURATION } from './tokens'
  * the preloader away and tells the page to begin: the hero's entrance is held
  * until that moment, so the wipe uncovers it arriving, not already arrived.
  *
- * What is waited for: the fonts, the still image behind the hero, and the
- * hero's animated background (its shader compiled and its texture decoded).
+ * What is waited for: the fonts and the picture of the hero's figure.
  * Nothing else: the heavier scenes further down the page load while the
  * visitor reads.
  */
@@ -48,6 +47,16 @@ export function useIntroPhase(): IntroPhase {
   )
 }
 
+/** The phase right now, for code outside React. */
+export function introPhase(): IntroPhase {
+  return phase
+}
+
+/** Calls back on every change of phase. Returns an unsubscribe function. */
+export function onIntroPhase(fn: () => void) {
+  return subscribe(fn)
+}
+
 /** Resolves when the hero's background is either drawing or known not to be coming. */
 function background() {
   return new Promise<void>((resolve) => {
@@ -67,10 +76,10 @@ function background() {
   })
 }
 
-/** Resolves when the still image behind the hero has loaded (or failed). */
+/** Resolves when the hero's figure has loaded (or failed). */
 function still() {
   return new Promise<void>((resolve) => {
-    const img = document.querySelector<HTMLImageElement>('[data-bg-mode] img')
+    const img = document.querySelector<HTMLImageElement>('[data-strands-figure] img')
     if (!img || img.complete) return resolve()
     img.addEventListener('load', () => resolve(), { once: true })
     img.addEventListener('error', () => resolve(), { once: true })
@@ -92,7 +101,7 @@ export function runIntro() {
   // A page reloaded part-way down opens on something other than the hero: its background is not
   // what is being uncovered (it may not even be drawn there), so it is not waited for
   const atTop = window.scrollY < window.innerHeight
-  const tasks = [document.fonts?.ready ?? Promise.resolve(), still(), ...(atTop ? [background(), background()] : [])]
+  const tasks = [document.fonts?.ready ?? Promise.resolve(), ...(atTop ? [still(), background()] : [])]
   let done = 0
   let shown = 0
   let raf = 0

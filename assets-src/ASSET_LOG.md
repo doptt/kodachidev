@@ -313,3 +313,16 @@ The upscaler was not used: the generator's own 4k tier was cheaper than a 2k pic
 | Balance at the start (read from the service) | 69.75 |
 | **Balance at the end (read from the service)** | **59.5** |
 
+
+
+## The lake (2026-11-28/29)
+
+The owner had 19.5 credits and said to use them sparingly. Source: the second band of `spacelake.png` (rows 494 to 1046, 1024 x 552), uploaded as media `c7af4d91-aaef-4b6e-82a0-99e26f300b40`.
+
+| Step | Model and settings | Job | Credits |
+| --- | --- | --- | --- |
+| Rock mesh for a three.js version the owner then rejected (unused; `raw/lake/mesh/rock_hunyuan_raw.glb`) | `hunyuan3d_v3_image_to_3d`, `generate_type: "Geometry"`, `face_count: 40000`, from `raw/lake/rock-ref.png` | `3f888625-c9be-4ce2-9f9f-0f83193e732d` | 11 |
+| The band enlarged to 4K (`raw/lake/hf/section-4k.png`, 4096 x 2211) | `upscale_image`, bytedance, 4k | `6649a5ee-6aca-4095-b688-22feb1fd66ad` | 2 |
+| The landscape with its sky cleared (`raw/lake/hf/plate.png`, 2688 x 1520) | `gpt_image_2_6`, 16:9, 2k, quality high, the band as reference; prompt: keep the landscape exactly, remove the crystal, ring, floating rocks, monolith, card, the line in the water and all text | `0d49c1b0-d6c8-4b1b-8005-51af77a4862e` | 2 |
+
+Quotes taken and not used: a textured rock from `meshy_v7_image_to_3d` was 38, untextured 25. Balance afterwards: 4.5.

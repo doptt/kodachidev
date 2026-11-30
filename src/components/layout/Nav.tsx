@@ -1,109 +1,24 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { AnimatePresence, motion, useMotionValueEvent, useScroll } from 'motion/react'
 import { cn } from '@/lib/cn'
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery'
 import { SoundToggle } from '@/sound/SoundToggle'
 
-/** Horizontal reach of the curve that sweeps each side of the bar up into the top edge. */
-const EAR = { desktop: 88, phone: 36 }
-
+// As in the owner's reference: three links. "What I build" is one scroll below the top and has no link of its own.
 const links = [
   { label: 'Work', href: '#work' },
-  { label: 'What I build', href: '#build' },
   { label: 'About', href: '#about' },
   { label: 'Contact', href: '#contact' },
 ]
 
-function Monogram({ className }: { className?: string }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={cn(
-        // Colours live in .nav-monogram so they can follow the scroll-driven accent
-        'nav-monogram grid size-8 shrink-0 place-items-center rounded-full font-display text-[0.8rem] font-medium tracking-tight',
-        className,
-      )}
-    >
-      NW
-    </span>
-  )
-}
-
 /**
- * Black notch silhouette that hangs from the top edge: concave shoulders flare
- * into the screen edge, rounded corners at the bottom, and a glowing rim along
- * the lower edge. Sized to the nav with a ResizeObserver so it follows the
- * condense transition frame by frame.
+ * The navigation, after the owner's reference (uiref.png): a bar across the
+ * top of the screen with the name spaced wide on the left, three small
+ * tracked links on the right, the sound switch and an accent dot. It has no
+ * backing and no hairline: the text and icons float on the page. Its accent turns from periwinkle to cream as the page does (.nav-vars),
+ * and it goes down with the black hole's fall (.bh-dims). On phones the links
+ * move into a full-screen menu.
  */
-function NotchShape({ target }: { target: RefObject<HTMLElement | null> }) {
-  const [size, setSize] = useState({ w: 0, h: 0, e: EAR.desktop })
-  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '')
-
-  useLayoutEffect(() => {
-    const el = target.current
-    if (!el) return
-    const wide = window.matchMedia('(min-width: 768px)')
-    const measure = () =>
-      setSize({ w: el.offsetWidth, h: el.offsetHeight, e: wide.matches ? EAR.desktop : EAR.phone })
-    measure()
-    const ro = new ResizeObserver(measure)
-    ro.observe(el)
-    wide.addEventListener('change', measure)
-    return () => {
-      ro.disconnect()
-      wide.removeEventListener('change', measure)
-    }
-  }, [target])
-
-  const { w, h, e } = size
-  if (!w || !h) return null
-
-  const total = w + e * 2
-  const mid = e / 2
-  // Rim: every edge except the top one, which sits flush with the screen.
-  // Each side is one long S-curve: it leaves the top edge flat, then sweeps
-  // down to meet the bottom edge flat.
-  const rim = [
-    `M 0 0`,
-    `C ${mid} 0 ${mid} ${h} ${e} ${h}`,
-    `L ${e + w} ${h}`,
-    `C ${e + w + mid} ${h} ${e + w + mid} 0 ${total} 0`,
-  ].join(' ')
-
-  return (
-    <svg
-      aria-hidden="true"
-      className="pointer-events-none absolute top-0 overflow-visible"
-      style={{ left: -e, width: total, height: h }}
-      viewBox={`0 0 ${total} ${h}`}
-    >
-      <defs>
-        <linearGradient id={`${uid}-rim`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2={total} y2="0">
-          {/* Colours come from CSS so the rim can follow the scroll-driven accent */}
-          <stop offset="0" style={{ stopColor: 'var(--nav-glow)' }} stopOpacity="0" />
-          <stop offset="0.12" style={{ stopColor: 'var(--nav-glow)' }} stopOpacity="0.35" />
-          <stop offset="0.5" style={{ stopColor: 'var(--nav-rim)' }} stopOpacity="0.95" />
-          <stop offset="0.88" style={{ stopColor: 'var(--nav-glow)' }} stopOpacity="0.35" />
-          <stop offset="1" style={{ stopColor: 'var(--nav-glow)' }} stopOpacity="0" />
-        </linearGradient>
-        <linearGradient id={`${uid}-body`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#000" />
-          <stop offset="1" stopColor="#07070d" />
-        </linearGradient>
-        <filter id={`${uid}-glow`} filterUnits="userSpaceOnUse" x={-40} y={-40} width={total + 80} height={h + 80}>
-          <feGaussianBlur stdDeviation="9" />
-        </filter>
-      </defs>
-      {/* Soft outer halo */}
-      <path d={rim} fill="none" stroke={`url(#${uid}-rim)`} strokeWidth="16" opacity="0.9" filter={`url(#${uid}-glow)`} />
-      {/* Blacked-out body */}
-      <path d={`${rim} Z`} fill={`url(#${uid}-body)`} fillOpacity="0.94" />
-      {/* Crisp rim line */}
-      <path d={rim} fill="none" stroke={`url(#${uid}-rim)`} strokeWidth="1.25" />
-    </svg>
-  )
-}
-
 export function Nav() {
   const [condensed, setCondensed] = useState(false)
   const [open, setOpen] = useState(false)
@@ -112,7 +27,6 @@ export function Nav() {
   const menuId = useId()
   const buttonRef = useRef<HTMLButtonElement>(null)
   const firstLinkRef = useRef<HTMLAnchorElement>(null)
-  const navRef = useRef<HTMLElement>(null)
 
   useMotionValueEvent(scrollY, 'change', (y) => setCondensed(y > 32))
 
@@ -145,58 +59,31 @@ export function Nav() {
   const ease = [0.32, 0.72, 0, 1] as const
 
   return (
-    <header data-bh-vars="theme dim" className="nav-vars pointer-events-none fixed inset-x-0 top-0 z-50 flex justify-center">
-      <div className="bh-dims pointer-events-auto relative w-[calc(100%-5rem)] md:w-auto">
+    <header data-bh-vars="theme dim" className="nav-vars pointer-events-none fixed inset-x-0 top-0 z-50">
+      <div className="nav-bar bh-dims pointer-events-auto relative">
         <nav
-          ref={navRef}
           aria-label="Main"
           className={cn(
-            'relative z-10 flex items-center justify-between gap-2 transition-[padding] duration-(--duration-base) ease-(--ease-glass) md:gap-6',
-            condensed ? 'pb-2 pl-2 pr-2 pt-2 md:pl-3' : 'pb-3 pl-2.5 pr-2.5 pt-3.5 md:pl-4',
+            'relative flex items-center justify-between gap-4 px-5 transition-[height] duration-(--duration-base) ease-(--ease-glass) sm:px-8 lg:px-[3.8vw]',
+            condensed ? 'h-14' : 'h-16 md:h-[4.6rem]',
           )}
         >
-          <a
-            href="#top"
-            className="flex min-h-11 items-center gap-2.5 rounded-pill pr-2 text-ink focus-ring"
-          >
-            <Monogram />
-            <span
-              className={cn(
-                'font-nav text-[0.95rem] font-light tracking-tight transition-[opacity,max-width,transform] duration-(--duration-base) ease-(--ease-glass)',
-                condensed ? 'md:max-w-0 md:-translate-x-1 md:opacity-0 overflow-hidden' : 'max-w-40 opacity-100',
-              )}
-            >
-              kodachi.dev
-            </span>
+          <a href="#top" className="nav-wordmark flex min-h-11 items-center text-ink focus-ring" aria-label="kodachi.dev, back to the top">
+            Kodachi
           </a>
 
-          <ul className={cn('hidden items-center md:flex', condensed && 'md:-ml-3')} role="list">
-            {links.map((l) => (
-              <li key={l.href}>
-                <a
-                  href={l.href}
-                  className={cn(
-                    'nav-link inline-flex min-h-11 items-center rounded-pill font-nav text-[0.9rem] font-light text-ink-soft transition-[color,padding,text-shadow] duration-(--duration-base) ease-(--ease-glass) hover:text-ink focus-ring',
-                    condensed ? 'px-2.5' : 'px-3.5',
-                  )}
-                >
-                  {l.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-
-          <div className="flex items-center gap-1 md:gap-3">
+          <div className="flex items-center gap-2 md:gap-7">
+            <ul className="hidden items-center gap-3 md:flex lg:gap-6" role="list">
+              {links.map((l) => (
+                <li key={l.href}>
+                  <a href={l.href} className="nav-link inline-flex min-h-11 items-center px-3 focus-ring">
+                    {l.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
             <SoundToggle />
-            <a
-              href="#contact"
-              className={cn(
-                'nav-cta hidden min-h-10 items-center rounded-pill font-nav font-light text-navy-950 transition-[padding,background-color,transform,box-shadow] duration-(--duration-base) ease-(--ease-glass) active:scale-[0.98] md:inline-flex focus-ring',
-                condensed ? 'px-3.5 text-[0.85rem]' : 'px-4 text-[0.9rem]',
-              )}
-            >
-              Get in touch
-            </a>
+            <span aria-hidden="true" className="nav-dot hidden md:block" />
 
             <button
               ref={buttonRef}
@@ -230,8 +117,6 @@ export function Nav() {
             </button>
           </div>
         </nav>
-        {/* After the nav so its ref is attached before this measures it; z-index keeps it underneath */}
-        <NotchShape target={navRef} />
       </div>
 
       {/* Full-screen glass menu (phones) */}
@@ -251,7 +136,7 @@ export function Nav() {
           >
             <div
               aria-hidden="true"
-              className="absolute inset-0 -z-10 bg-navy-950/70 backdrop-blur-2xl backdrop-saturate-150"
+              className="absolute inset-0 -z-10 bg-black/80 backdrop-blur-2xl backdrop-saturate-150"
               onClick={() => setOpen(false)}
             />
             <motion.ul
@@ -274,16 +159,7 @@ export function Nav() {
                 </li>
               ))}
             </motion.ul>
-            <div className="mt-auto flex flex-col gap-4">
-              <a
-                href="#contact"
-                onClick={() => setOpen(false)}
-                className="nav-cta inline-flex min-h-12 items-center justify-center rounded-pill px-6 font-nav font-light text-navy-950 focus-ring"
-              >
-                Get in touch
-              </a>
-              <p className="label-mono text-center">Noah, web developer</p>
-            </div>
+            <p className="label-mono mt-auto text-center">Noah, web developer</p>
           </motion.div>
         )}
       </AnimatePresence>

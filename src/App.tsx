@@ -7,9 +7,7 @@ import { Nav } from '@/components/layout/Nav'
 import { Footer } from '@/components/layout/Footer'
 import { ScrollRail } from '@/components/layout/ScrollRail'
 import { CursorCircle } from '@/components/effects/CursorCircle'
-import { HeroCentered } from '@/sections/HeroCentered'
-import { Build } from '@/sections/Build'
-import { Statement } from '@/sections/Statement'
+import { Hero } from '@/sections/Hero'
 import { Work } from '@/sections/Work'
 import { About } from '@/sections/About'
 import { Contact } from '@/sections/Contact'
@@ -29,9 +27,9 @@ export default function App() {
       <ScrollRail />
       <CursorCircle />
       <main>
-        <HeroCentered key={held ? 'held' : 'live'} />
-        <Build />
-        <Statement />
+        <Hero key={held ? 'held' : 'live'} />
+        {/* Where "What I build" stood (src/sections/Build.tsx): its space, held empty while its replacement is decided */}
+        <div aria-hidden="true" data-bg-scene="build" className="h-[220lvh] md:h-[160lvh] lg:h-[130lvh]" />
         <Work />
         <About />
         <Contact />

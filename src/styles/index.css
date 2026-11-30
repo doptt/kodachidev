@@ -107,7 +107,7 @@
   }
 
   body {
-    background: var(--color-navy-950);
+    background: #000;
     color: var(--color-ink);
     font-family: var(--font-sans);
     font-feature-settings: 'ss01', 'cv11';
@@ -456,6 +456,18 @@ html[data-bh-reduced] .bh-stars-stage {
     0 0 0.07em rgb(255 237 193 / 0.8),
     0 0 0.18em rgb(255 237 193 / 0.5);
 }
+/* The black copy the pointer draws with (Ink in AboutSpace): hidden but inside the outline of the pointer's tail */
+.bigtext-ink {
+  position: absolute;
+  inset: 0;
+  color: #000;
+  -webkit-text-stroke: 0.6px #000;
+  pointer-events: none;
+  visibility: hidden;
+}
+.bigtext-ink.is-on {
+  visibility: visible;
+}
 /* The wide halo is a plain gradient: a text shadow that large is very slow to draw */
 .bigtext-aura {
   position: absolute;
@@ -511,41 +523,41 @@ html[data-bh-reduced] .bh-stars-stage {
   --nav-glow: color-mix(in oklab, rgb(150 160 255), var(--color-bh-accent) calc(var(--bh-theme) * 100%));
   --nav-rim: color-mix(in oklab, rgb(200 206 255), var(--color-bh-highlight) calc(var(--bh-theme) * 100%));
 }
-.nav-cta {
-  background-color: var(--nav-accent);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.6),
-    0 0 18px color-mix(in oklab, var(--nav-glow) 45%, transparent);
+/*
+ * The bar (Nav.tsx) has no backing and no hairline: the name, the links and
+ * the icons sit straight on whatever is behind them.
+ */
+.nav-wordmark {
+  font-family: var(--font-nav);
+  font-size: 0.95rem;
+  font-weight: 400;
+  letter-spacing: 0.42em;
+  text-transform: uppercase;
 }
-.nav-cta:hover {
-  background-color: var(--nav-accent-hover);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.6),
-    0 0 26px color-mix(in oklab, var(--nav-rim) 70%, transparent);
+.nav-link {
+  font-family: var(--font-nav);
+  font-size: 0.72rem;
+  font-weight: 400;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: color-mix(in oklab, var(--color-ink) 78%, transparent);
+  transition:
+    color var(--duration-base) var(--ease-glass),
+    text-shadow var(--duration-base) var(--ease-glass);
 }
 .nav-link:hover {
+  color: var(--color-ink);
   text-shadow: 0 0 14px color-mix(in oklab, var(--nav-rim) 75%, transparent);
+}
+.nav-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--nav-accent);
+  box-shadow: 0 0 10px color-mix(in oklab, var(--nav-glow) 90%, transparent);
 }
 .nav-mark {
   color: var(--nav-accent);
-}
-/*
- * The "NW" monogram: a translucent indigo disc that turns into a solid cream
- * one. Its lettering has to flip from light to dark on the way. It does so
- * quickly, at the point where the disc is mid-grey and both read about equally
- * well: a slow drift would leave the letters the same grey as the disc.
- */
-.nav-monogram {
-  background: linear-gradient(
-    160deg,
-    color-mix(in oklab, rgb(142 150 255 / 0.45), var(--color-bh-highlight) calc(var(--bh-theme) * 100%)),
-    color-mix(in oklab, rgb(43 58 168 / 0.55), #e2c99a calc(var(--bh-theme) * 100%))
-  );
-  color: color-mix(in oklab, var(--color-ink), var(--color-navy-950) calc(clamp(0, (var(--bh-theme) - 0.37) * 40, 1) * 100%));
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.35),
-    0 0 0 1px rgb(255 255 255 / 0.12),
-    0 0 14px color-mix(in oklab, var(--nav-glow) calc(var(--bh-theme) * 40%), transparent);
 }
 .nav-fill {
   background-color: var(--nav-accent);
@@ -901,4 +913,159 @@ html.hide-native-cursor * {
 }
 .cursor-circle[data-hover='true'][data-pressed='true'] {
   transform: scale(1.35);
+}
+
+/* ------------------------------------------------------------------ */
+/* The hero: black space, a figure drawn in light (sections/Hero.tsx)  */
+/* ------------------------------------------------------------------ */
+
+/* The fixed stars behind the top of the page. They hand over to the page's own stars as it turns to cream. */
+.bh-stars.stars-top {
+  opacity: calc(1 - clamp(0, var(--bh-theme, 0) * 3, 1));
+}
+
+.hero-haze {
+  background:
+    radial-gradient(40% 44% at 74% 50%, rgb(52 60 190 / 0.18) 0%, rgb(30 34 120 / 0.07) 50%, transparent 78%);
+}
+
+/*
+ * The figure's box. Its proportions are the picture's (942 x 863), and the
+ * live strands are placed by it, so it is sized here and never transformed.
+ * Wide screens: it stands in the right half, a little off the edge, as tall as
+ * the screen allows. Narrow screens: it fills the upper part, behind the top
+ * of the words.
+ */
+.hero-figure {
+  aspect-ratio: 942 / 863;
+  width: 138vw;
+  left: 50%;
+  margin-left: -62vw;
+  top: clamp(3.5rem, 9svh, 6rem);
+}
+@media (width >= 64rem) {
+  .hero-figure {
+    width: auto;
+    height: min(94svh, 62vw);
+    left: auto;
+    margin-left: 0;
+    top: auto;
+    right: -2.5vw;
+    bottom: 0;
+  }
+}
+/* On a phone the words sit over the figure's lower half: darken under them */
+@media (width < 64rem) {
+  .hero::after {
+    content: '';
+    position: absolute;
+    inset: 38% 0 0;
+    pointer-events: none;
+    background: linear-gradient(to bottom, transparent, rgb(0 0 0 / 0.8) 36%, rgb(0 0 0 / 0.8) 70%, transparent);
+  }
+}
+
+/* While the figure is drawn as grains on the canvas (src/strands/figure.ts), its picture steps aside, and its breathing is done there */
+.hero-figure[data-live] img {
+  opacity: 0 !important;
+}
+
+/* The figure breathes: it swells by a hair and settles, in step with the glow at its heart */
+.hero-breath {
+  transform-origin: 51% 62%;
+  animation: hero-breath 4.3s var(--ease-in-out-soft) infinite alternate;
+}
+@keyframes hero-breath {
+  from {
+    transform: scale(1) translateY(0);
+  }
+  to {
+    transform: scale(1.058) translateY(-1.05%);
+  }
+}
+
+/* The glow under the figure's hand, breathing slowly. Only its opacity moves. */
+.hero-heart {
+  position: absolute;
+  left: 51%;
+  top: 50%;
+  width: 34%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(170 176 255 / 0.5), rgb(110 118 255 / 0.16) 45%, transparent 72%);
+  animation: hero-heart 4.3s var(--ease-in-out-soft) infinite alternate;
+}
+@keyframes hero-heart {
+  from {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* The small tracked lines above and below the words */
+.hero-eyebrow {
+  font-family: var(--font-nav);
+  font-size: 0.65rem;
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: rgb(214 218 255 / 0.5);
+}
+.hero-dot {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: linear-gradient(140deg, #7fa0ff, #b48cff 60%, #f09be0);
+  box-shadow: 0 0 14px rgb(142 150 255 / 0.8);
+}
+
+/* "Explore work": a hairline of the strands' colours round a black pill */
+.hero-cta,
+.hero-cta-quiet {
+  display: inline-flex;
+  min-height: 3.3rem;
+  align-items: center;
+  gap: 0.8rem;
+  border-radius: 9999px;
+  padding: 0 1.95rem;
+  font-family: var(--font-nav);
+  font-size: 0.9rem;
+  color: var(--color-ink);
+  border: 1.5px solid transparent;
+  transition:
+    box-shadow var(--duration-base) var(--ease-glass),
+    border-color var(--duration-base) var(--ease-glass),
+    color var(--duration-base) var(--ease-glass);
+}
+.hero-cta {
+  background:
+    linear-gradient(#04040b, #04040b) padding-box,
+    linear-gradient(100deg, #5b8cff 0%, #8e96ff 38%, #c58bff 72%, #f3a0e2 100%) border-box;
+  box-shadow:
+    0 0 22px -6px rgb(120 130 255 / 0.7),
+    inset 0 0 18px -8px rgb(160 150 255 / 0.6);
+}
+.hero-cta:hover {
+  box-shadow:
+    0 0 34px -4px rgb(130 140 255 / 0.95),
+    inset 0 0 22px -6px rgb(190 160 255 / 0.8);
+}
+.hero-cta-quiet {
+  border-color: rgb(214 218 255 / 0.2);
+  color: var(--color-ink-soft);
+}
+.hero-cta-quiet:hover {
+  border-color: rgb(214 218 255 / 0.5);
+  color: var(--color-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-heart,
+  .hero-breath {
+    animation: none;
+  }
 }

@@ -1,24 +1,13 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
-import { blackHole } from '@/blackhole/state'
+import { StarField } from '@/blackhole/StarField'
 import { stage } from '@/stage/stage'
-import { useSceneStatus, useStageDrawn } from '@/stage/react'
-import { createFieldScene } from './scene'
+import { Strands } from '@/strands/Strands'
 
 export type BackgroundProps = {
-  /** Force one scene regardless of the sections on the page (handy for tests/dev). */
-  scene?: string
-  /** Skip the animated field and show the still image (also forced by `?nogl` in the URL). */
+  /** Leave the live strands out (also forced by `?nogl` in the URL, and by reduced motion). */
   still?: boolean
   /** Extra class on the root element. */
   className?: string
-}
-
-const STILL_WIDE = '/bg/still.webp'
-const STILL_NARROW = '/bg/still-1280.webp'
-const FADE_MS = 600
-
-function pickStill(width: number) {
-  return width < 1280 ? STILL_NARROW : STILL_WIDE
 }
 
 function query(name: string): string | null {
@@ -41,28 +30,19 @@ function useMediaQuery(q: string): boolean {
 /**
  * The fixed layer behind the whole page, and the home of the stage: the one
  * canvas every 3D scene on the site draws into (see src/stage). From the back:
- * a still image, which paints at once (it is preloaded in index.html); a veil
- * that fades it to black as the page goes dark for the black hole; and the
- * stage's canvas, which is visible whenever a scene is being drawn.
+ * black; a scatter of stars for the top of the page, which gives way to the
+ * page's own stars as the nav turns to cream; the stage's canvas, visible only
+ * while a scene is drawing; and the strands (src/strands), the threads of
+ * light that run from the hero's figure down to "about me".
  *
- * This component's own scene is the purple field behind the first sections.
- * It shows while the page is lit, and falls back to the still when WebGL2 is
- * unavailable or the user prefers reduced motion.
+ * The page used to open on a purple field drawn here (src/background's scene,
+ * still in the repo, no longer shown). The top of the page is now black space,
+ * after the owner's reference.
  */
-export default function Background({ scene, still, className }: BackgroundProps) {
+export default function Background({ still, className }: BackgroundProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const [stillSrc, setStillSrc] = useState(() => pickStill(typeof window !== 'undefined' ? window.innerWidth : 1920))
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
-  const coarsePointer = useMediaQuery('(hover: none), (pointer: coarse)')
-  const forcedScene = scene ?? query('scene')
-  const useStill = !!still || reducedMotion || query('nogl') !== null
-
-  // Keep the still source in step with the viewport.
-  useEffect(() => {
-    const onResize = () => setStillSrc(pickStill(window.innerWidth))
-    window.addEventListener('resize', onResize)
-    return () => window.removeEventListener('resize', onResize)
-  }, [])
+  const plain = !!still || reducedMotion || query('nogl') !== null
 
   // The stage lives on this canvas for as long as the page does
   useEffect(() => {
@@ -71,47 +51,18 @@ export default function Background({ scene, still, className }: BackgroundProps)
     return stage.mount(canvas, { reducedMotion })
   }, [reducedMotion])
 
-  // The field: on screen while the page is lit, withdrawn once it has gone fully dark
-  useEffect(() => {
-    if (useStill) return
-    stage.define('field', createFieldScene({ mouse: !coarsePointer, forcedScene, veil: () => Math.max(blackHole.theme, blackHole.dim) }), { priority: 0, keep: 60000 })
-    let hide: (() => void) | null = null
-    const sync = () => {
-      const dark = Math.max(blackHole.theme, blackHole.dim) >= 0.999
-      if (!dark && !hide) hide = stage.show('field')
-      else if (dark && hide) {
-        hide()
-        hide = null
-      }
-    }
-    sync()
-    const off = blackHole.subscribe(sync)
-    return () => {
-      off()
-      hide?.()
-    }
-  }, [useStill, coarsePointer, forcedScene])
-
-  // The canvas is opaque. Once it has a picture it stays up, going black between scenes like the page
-  // behind it; where the field is not running (reduced motion) it shows only while another scene draws,
-  // so that the still image is not hidden behind a black canvas.
+  // The stage's canvas is opaque: it is up only while one of its scenes is drawing
   const drawing = useSyncExternalStore(
     stage.subscribe,
     () => stage.active !== null,
     () => false,
   )
-  const drawn = useStageDrawn()
-  const visible = useStill ? drawing : drawn
-  const field = useSceneStatus('field')
-  const mode = useStill || field === 'failed' ? 'still' : field === 'ready' ? 'live' : 'loading'
 
   return (
-    <div className={className} style={rootStyle} aria-hidden="true" data-bg-mode={mode} data-bh-vars="theme dim">
-      <img src={stillSrc} alt="" decoding="async" fetchPriority="high" style={imgStyle} draggable={false} />
-      <div style={stillShadeStyle} />
-      {/* Fades the still to black as the black hole sequence arrives (see .bh-veil). The field does the same for itself. */}
-      <div className="bh-veil" style={veilStyle} />
-      <canvas ref={canvasRef} data-stage style={{ ...canvasStyle, opacity: visible ? 1 : 0 }} />
+    <div className={className} style={rootStyle} aria-hidden="true" data-bg-mode="still">
+      <StarField seed={0x1d0c} className="stars-top" vars="theme" />
+      <canvas ref={canvasRef} data-stage style={{ ...canvasStyle, opacity: drawing ? 1 : 0 }} />
+      {!plain && <Strands />}
     </div>
   )
 }
@@ -142,31 +93,8 @@ const rootStyle: CSSProperties = {
   zIndex: -10,
   pointerEvents: 'none',
   overflow: 'hidden',
-  background: '#05061a',
-  contain: 'strict',
-}
-
-const imgStyle: CSSProperties = {
-  position: 'absolute',
-  inset: 0,
-  width: '100%',
-  height: '100%',
-  objectFit: 'cover',
-  userSelect: 'none',
-}
-
-// Mirrors the shader's darkness + vignette so the still fallback matches the live look.
-const stillShadeStyle: CSSProperties = {
-  position: 'absolute',
-  inset: 0,
-  background:
-    'radial-gradient(ellipse 85% 80% at 50% 50%, rgba(5,6,26,0.10) 0%, rgba(5,6,26,0.28) 60%, rgba(5,6,26,0.55) 100%)',
-}
-
-const veilStyle: CSSProperties = {
-  position: 'absolute',
-  inset: 0,
   background: '#000',
+  contain: 'strict',
 }
 
 const canvasStyle: CSSProperties = {
@@ -175,6 +103,6 @@ const canvasStyle: CSSProperties = {
   width: '100%',
   height: '100%',
   display: 'block',
-  transition: `opacity ${FADE_MS}ms ease-out`,
+  transition: 'opacity 600ms ease-out',
   willChange: 'opacity',
 }
