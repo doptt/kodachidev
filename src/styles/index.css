@@ -10,6 +10,8 @@
   --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
   --font-hero: 'Outfit Variable', ui-sans-serif, system-ui, sans-serif;
   --font-nav: 'Montserrat Variable', ui-sans-serif, system-ui, sans-serif;
+  /* The navigation bar and its phone menu */
+  --font-bar: 'Sora Variable', ui-sans-serif, system-ui, sans-serif;
 
   --text-display-lg: clamp(2.25rem, 1rem + 4vw, 4rem);
   --text-display-lg--line-height: 1.02;
@@ -476,6 +478,18 @@ html[data-bh-reduced] .bh-stars-stage {
   will-change: opacity;
   background: radial-gradient(closest-side, rgb(214 190 150 / 0.2), rgb(188 166 142 / 0.09) 55%, transparent);
 }
+/* The black copy of the words that the cursor trail reveals (useInkTrail sets its mask) */
+.bigtext-ink {
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: #000;
+  /* Takes the pointer only so the cursor circle knows to hide over the words */
+  pointer-events: auto;
+  mask-image: linear-gradient(transparent, transparent);
+  mask-repeat: no-repeat;
+  -webkit-mask-repeat: no-repeat;
+}
 /* The numbers beside the bio: the same light, turned down */
 .bigtext-number {
   color: #fff8ea;
@@ -788,6 +802,13 @@ html[data-bh-entered] [data-bh-stage]::after {
 }
 
 :root {
+  /*
+   * How much of the tallest window the browser's own bars are covering just now. Nothing on a
+   * desktop, where the window is one height. On a phone the pinned stages are as tall as the window
+   * with its bars away (lvh), so whatever is set along their bottom edge is lifted by this much
+   * while the bars are showing, and comes back down as they slide off.
+   */
+  --bar-gap: calc(100lvh - 100dvh);
   /* Fine monochrome grain, inline so nothing is fetched */
   --glass-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.4 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
@@ -888,10 +909,13 @@ html.hide-native-cursor * {
 /* Translucent cursor circle (see CursorCircle.tsx). Size and fill change
    on the inner element so they don't fight the follow/stretch transform. */
 .cursor-circle {
-  background: rgb(183 188 255 / 0.1);
+  /* The page's colour at this point of the scroll: periwinkle on the lit page, cream and tan once it has gone dark */
+  --cursor: color-mix(in oklab, rgb(183 188 255), var(--color-bh-highlight) calc(var(--bh-theme) * 100%));
+  --cursor-glow: color-mix(in oklab, rgb(110 112 255), var(--color-bh-accent) calc(var(--bh-theme) * 100%));
+  background: color-mix(in oklab, var(--cursor) 10%, transparent);
   box-shadow:
-    inset 0 0 0 1px rgb(183 188 255 / 0.5),
-    0 0 18px -4px rgb(110 112 255 / 0.45);
+    inset 0 0 0 1px color-mix(in oklab, var(--cursor) 50%, transparent),
+    0 0 18px -4px color-mix(in oklab, var(--cursor-glow) 45%, transparent);
   -webkit-backdrop-filter: blur(2px);
   backdrop-filter: blur(2px);
   /* Fades with the scene, but never all the way: the native cursor is hidden */
@@ -903,10 +927,10 @@ html.hide-native-cursor * {
 }
 .cursor-circle[data-hover='true'] {
   transform: scale(1.6);
-  background: rgb(183 188 255 / 0.16);
+  background: color-mix(in oklab, var(--cursor) 16%, transparent);
   box-shadow:
-    inset 0 0 0 1px rgb(183 188 255 / 0.7),
-    0 0 24px -4px rgb(110 112 255 / 0.6);
+    inset 0 0 0 1px color-mix(in oklab, var(--cursor) 70%, transparent),
+    0 0 24px -4px color-mix(in oklab, var(--cursor-glow) 60%, transparent);
 }
 .cursor-circle[data-pressed='true'] {
   transform: scale(0.82);
@@ -1067,5 +1091,40 @@ html.hide-native-cursor * {
   .hero-heart,
   .hero-breath {
     animation: none;
+  }
+}
+
+/*
+ * The ring that opens under a finger (TouchRipple.tsx): the cursor circle's
+ * look, in the page's colour at that point of the scroll.
+ */
+.touch-ripple {
+  --ripple: color-mix(in oklab, rgb(183 188 255), var(--color-bh-highlight) calc(var(--bh-theme) * 100%));
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--ripple) 14%, transparent), color-mix(in oklab, var(--ripple) 5%, transparent) 70%, transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--ripple) 55%, transparent),
+    0 0 22px -4px color-mix(in oklab, var(--ripple) 45%, transparent);
+  will-change: transform, opacity;
+}
+
+/*
+ * Where nothing can hover, a press does what the pointer resting there does on
+ * a desktop: the raised glass cards light their rim, and anything pressed
+ * gives a little under the finger.
+ */
+@media (hover: none) {
+  .glass.glass-dark.glass-raised:active {
+    box-shadow:
+      inset 0 1px 0 0 rgb(220 222 255 / 0.07),
+      inset 0 0 0 1px rgb(142 150 255 / 0.25),
+      inset 0 0 36px -18px rgb(142 150 255 / 0.14),
+      0 0 32px -4px rgb(142 150 255 / 0.3),
+      0 2px 8px 0 rgb(0 0 0 / 0.55),
+      0 22px 42px -6px rgb(0 0 0 / 0.8),
+      0 50px 100px -10px rgb(0 0 0 / 0.9);
+  }
+  .moon-card-action:active,
+  .lens-dot:active > i {
+    opacity: 0.7;
   }
 }

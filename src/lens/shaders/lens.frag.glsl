@@ -327,11 +327,12 @@ void main() {
     if (layer >= 0.0) shot = textureGrad(uShots, vec3(uv, layer), px * scale, py * scale).rgb;
     else shot = textureGrad(uMore, vec3(uv, -1.0 - layer), px * scale, py * scale).rgb;
 
-    // A hairline of light round the picture. Squeezed into a ring it becomes the bright line of the ring.
+    // A hairline of light round the picture, only once the lens squeezes it into a ring, where it
+    // becomes the bright line of the ring. A picture hanging in the open sky has no outline.
     float line = 0.012 * size.y;
     float rim = exp(-pow((sd + line) / max(line, soft), 2.0)) * min(1.0, line / soft);
 
-    vec3 lit = shot * (1.0 + 1.5 * bent) + CREAM * rim * (0.55 + 3.2 * bent);
+    vec3 lit = shot * (1.0 + 1.5 * bent) + CREAM * rim * 3.2 * bent;
     // Toward the side of the screen a card goes dark first and only then thin, so the stars do not show through its picture
     float sideways = mix(1.0, aside, uSrcShape[n].y);
     col = mix(col, lit * (uFade * uSrcShape[n].z * sideways), inside * gain * smoothstep(0.0, 0.45, sideways));

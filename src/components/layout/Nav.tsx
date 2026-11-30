@@ -152,7 +152,7 @@ export function Nav() {
                     ref={i === 0 ? firstLinkRef : undefined}
                     href={l.href}
                     onClick={() => setOpen(false)}
-                    className="flex min-h-14 items-center rounded-glass-sm px-3 font-nav text-[2rem] font-light tracking-tight text-ink focus-ring"
+                    className="flex min-h-14 items-center rounded-glass-sm px-3 font-bar text-[2rem] font-light tracking-tight text-ink focus-ring"
                   >
                     {l.label}
                   </a>

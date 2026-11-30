@@ -87,9 +87,17 @@ export function BgScrim({ strength = 0.55, className, style }: { strength?: numb
   )
 }
 
+// As tall as the window at its tallest (lvh), not as it is this moment. On a desktop the two are the
+// same. On a phone the window grows and shrinks as the browser's bars slide away and back during a
+// scroll: following that would resize the canvas, and re-make every scene's render targets, in the
+// middle of the scroll, and would put the scenes out of step with the pinned stages laid over them,
+// which are one lvh tall as well.
 const rootStyle: CSSProperties = {
   position: 'fixed',
-  inset: 0,
+  top: 0,
+  left: 0,
+  right: 0,
+  height: '100lvh',
   zIndex: -10,
   pointerEvents: 'none',
   overflow: 'hidden',
