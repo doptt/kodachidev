@@ -5,8 +5,8 @@
  *   the tear   a ragged rip across the screen, with light behind it. Its
  *              shape is two edges either side of a jagged spine, read from a
  *              strip of numbers worked out once (shape.ts); everything else
- *              (the hot lip, the glow, the shafts of light, the hairline
- *              fractures running off into the dark, the dust being drawn in)
+ *              (the hot lip, the glow, the shafts of light, the fractures
+ *              running off into the dark, the dust being drawn in)
  *              is worked out from how far a pixel is from those edges.
  *   the white  the camera goes into the tear, its light takes the whole
  *              screen and burns out to plain white: the white of the section
@@ -63,8 +63,6 @@ uniform float uPx;        // canvas pixels per CSS px
 uniform float uTime;      // seconds
 
 // The tear (timeline.ts)
-uniform float uSpark;
-uniform float uReach;
 uniform float uOpen;
 uniform float uZoom;
 uniform float uRoll;
@@ -76,7 +74,6 @@ uniform sampler2D uShape; // three rows of four numbers along the tear: see bake
 uniform float uRange;     // the strip covers x from -uRange to uRange
 uniform vec4 uBranch[6];  // the fractures: where each leaves the spine (xy) and which way it runs (zw, a unit vector)
 uniform float uBranchLen[6];
-uniform vec4 uTips;       // the two ends of the running crack: x, y of the left one, x, y of the right
 
 out vec4 colour;
 
@@ -147,10 +144,8 @@ float tear(vec2 p, float ax) {
 
   // The spine, the width, and how far each edge stands off the spine, here along the tear
   vec4 line = shape(x, 0.0);
-  float tip = uTips.z;
   float c = line.r;
-  float behind = 1.0 - smoothstep(tip - 0.3, tip, abs(x));
-  float g = GAP * uOpen * span(x, ax) * line.g * behind * (1.0 + 0.045 * sin(t * 0.9 + x * 3.0));
+  float g = GAP * uOpen * span(x, ax) * line.g * (1.0 + 0.045 * sin(t * 0.9 + x * 3.0));
   float rush = log(uZoom) / LOG_ZOOM_MAX;
   float up = c + g * line.b;
   float lo = c - g * line.a;
@@ -187,19 +182,12 @@ float tear(vec2 p, float ax) {
   float r2 = 0.5 + 0.5 * soft(x0 * 19.0 - t * 0.09 + side * 5.0);
   float r3 = 0.5 + 0.5 * soft(x0 * 47.0 + t * 0.13 + side * 9.0);
   float shaft = pow(r1, 2.5) * (0.3 + 0.7 * r2) * (0.75 + 0.25 * r3);
-  float lum0 = sqrt(clamp(uOpen * span(x0, ax) * shape(x0, 0.0).g * behind, 0.0, 1.5));
+  float lum0 = sqrt(clamp(uOpen * span(x0, ax) * shape(x0, 0.0).g, 0.0, 1.5));
   e += lum0 * shaft * 0.62 * exp(-d / 0.3) * smoothstep(0.0, 0.015, d) * flicker;
 
-  // The hairline that runs ahead of the opening, and stays as the spine of light inside it
+  // The spine of light along the middle of it
   float dc = abs(y - c) * inversesqrt(1.0 + sc * sc) * pxw;
-  float lined = 1.0 - smoothstep(tip - 0.02, tip, abs(x));
-  e += lined * uSpark * (1.5 * exp(-dc / 0.9) + 0.45 * exp(-dc / 5.0) + 0.12 * exp(-dc / 26.0)) * (0.8 + 0.2 * flicker);
-
-  // The two ends of the crack while it is still running
-  float running = uSpark * (1.0 - smoothstep(0.9, 1.0, uReach)) * smoothstep(0.0, 0.04, uReach);
-  float tl = length(q - uTips.xy);
-  float tr = length(q - uTips.zw);
-  e += running * (1.6 * exp(-tl * pxw / 2.0) + 0.5 * exp(-tl / 0.014) + 1.6 * exp(-tr * pxw / 2.0) + 0.5 * exp(-tr / 0.014));
+  e += (1.5 * exp(-dc / 0.9) + 0.45 * exp(-dc / 5.0) + 0.12 * exp(-dc / 26.0)) * (0.8 + 0.2 * flicker);
 
   // Fractures leaving the tear for the dark
   float grow = smoothstep(0.05, 0.75, uOpen);
@@ -210,7 +198,7 @@ float tear(vec2 p, float ax) {
     vec2 r = q - b.xy;
     vec2 dir = b.zw;
     float a = dot(r, dir);
-    if (a > 0.0 && a < len && abs(b.x) < tip) {
+    if (a > 0.0 && a < len) {
       float k = float(i);
       float off = (0.011 * jag(a * 38.0 + k * 13.0) + 0.0045 * jag(a * 97.0 + k * 7.0)) * smoothstep(0.0, 0.03, a);
       float dist = abs(dot(r, vec2(-dir.y, dir.x)) - off) * pxw;
@@ -222,14 +210,6 @@ float tear(vec2 p, float ax) {
 
   // Dust
   e += motes(x, max(0.0, side > 0.0 ? y - up : lo - y), side, pxw) * lum * 0.9;
-
-  // The gathering point: where the strands meet, and where it first gives
-  float sp = uSpark * (1.0 - 0.8 * smoothstep(0.0, 0.5, uOpen));
-  float rr = length(q);
-  float pulse = 0.85 + 0.15 * sin(t * 5.3);
-  e += sp * pulse * (2.6 * exp(-rr * pxw / 2.4) + 0.8 * exp(-rr / 0.012) + 0.26 * exp(-rr / 0.06)
-    + 0.6 * exp(-abs(q.x) * pxw / 1.3) * exp(-abs(q.y) / 0.045)
-    + 0.9 * exp(-abs(q.y) * pxw / 1.3) * exp(-abs(q.x) / (0.07 + 0.2 * uReach)) * (1.0 - uReach));
 
   // Inside: the light itself, deepest gold at the lips and the letters' cream in the middle, streaming a little
   if (sIn > -1.5 / pxw) {

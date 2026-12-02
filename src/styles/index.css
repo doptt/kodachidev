@@ -460,16 +460,51 @@ html[data-bh-reduced] .bh-stars-stage {
     0 0 0.07em rgb(255 237 193 / 0.8),
     0 0 0.18em rgb(255 237 193 / 0.5);
 }
-/* The black copy the pointer draws with (Ink in AboutSpace): hidden but inside the outline of the pointer's tail */
-.bigtext-ink {
+/*
+ * The pointer's paint (InkSheet, motion/ink.ts): a sheet over a whole section,
+ * of which only the inside of the pointer's tail is ever seen. Black on the
+ * white page, the headline's own gold, with a little of its glow, in black
+ * space. Either way it is to look as if it lay behind everything.
+ *
+ * In black space it simply does: the sheet is under the type, which is pale
+ * and glowing and stands out on the gold by its own light.
+ *
+ * On the white page what it passes behind is as black as it is, drawings and
+ * words alike, and would be lost in it. So there the sheet lies on top, is
+ * itself white, and is blended by difference: that leaves the paint black on
+ * the bare page and turns whatever it crosses white, so that it stands out in
+ * front. The blend is on only while there is paint: it is costly over a
+ * whole section.
+ *
+ * The glow cannot be on the paint itself, whose clip would cut it off, so the
+ * paint is a box inside the sheet. The type size is the big headline's, which
+ * is what the width of the tail is measured from.
+ */
+.ink-sheet {
   position: absolute;
   inset: 0;
-  color: #000;
-  -webkit-text-stroke: 0.6px #000;
+  font-size: clamp(4.1rem, 20.4vw, 24rem);
   pointer-events: none;
+}
+.ink-sheet:not(.ink-sheet-gold) {
+  z-index: 1;
+}
+.ink-sheet:not(.ink-sheet-gold):has(.is-on) {
+  mix-blend-mode: difference;
+}
+.ink-sheet-gold:has(.is-on) {
+  filter: drop-shadow(0 0 0.5rem rgb(255 237 193 / 0.55)) drop-shadow(0 0 1.6rem rgb(255 237 193 / 0.3));
+}
+.ink-paint {
+  position: absolute;
+  inset: 0;
+  background: #fff;
   visibility: hidden;
 }
-.bigtext-ink.is-on {
+.ink-sheet-gold .ink-paint {
+  background: var(--color-bh-highlight);
+}
+.ink-paint.is-on {
   visibility: visible;
 }
 /* The wide halo is a plain gradient: a text shadow that large is very slow to draw */

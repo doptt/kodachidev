@@ -1,39 +1,30 @@
 // Run with `npm test` (Node strips the TypeScript types on import).
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { tearTimeline, PIN, CRACK_END, SUCK_FROM, WHITE_FROM, SECTION_AT, ZOOM_MAX } from '../src/tear/timeline.ts'
+import { tearTimeline, PIN, REST, SUCK_FROM, WHITE_FROM, SECTION_AT, ZOOM_MAX } from '../src/tear/timeline.ts'
 import { spine, bakeShape, branches, ROWS, RANGE } from '../src/tear/shape.ts'
 
 const range = (a, b, n = 600) => Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n)
 
-test('before the stage pins, space is whole: no crack, no opening, no light on the screen', () => {
-  for (const s of [-3, -1, -0.6]) {
+test('before the stage pins the tear is there already, a line of light, and holds still: nothing moves until the page does', () => {
+  for (const s of [-3, -1, -0.6, -0.1, 0]) {
     const f = tearTimeline(s)
-    assert.equal(f.reach, 0)
-    assert.equal(f.open, 0)
+    assert.equal(f.open, REST)
     assert.equal(f.flood, 0)
     assert.equal(f.zoom, 1)
   }
-  assert.equal(tearTimeline(-3).spark, 0)
+  // Alight, but a line: not yet a gap to see into
+  assert.ok(REST > 0.1 && REST < 0.35, `rest ${REST}`)
 })
 
-test('the point where it will give is alight by the time the stage pins', () => {
-  assert.equal(tearTimeline(0).spark, 1)
-  assert.ok(tearTimeline(-0.2).spark > 0)
-})
-
-test('the crack runs out to both edges of the screen, and never draws back on the way down', () => {
+test('the tear opens all the way as the page scrolls, and never closes on the way down', () => {
   let last = 0
   for (const s of range(-1, PIN)) {
-    const r = tearTimeline(s).reach
-    assert.ok(r >= last - 1e-12, `reach drew back at ${s}`)
-    last = r
+    const o = tearTimeline(s).open
+    assert.ok(o >= last - 1e-12, `the tear closed at ${s}`)
+    last = o
   }
-  assert.equal(tearTimeline(CRACK_END).reach, 1)
-})
-
-test('the crack is right across the screen before the tear has opened far', () => {
-  assert.ok(tearTimeline(CRACK_END).open < 0.35)
+  assert.ok(tearTimeline(0.3).open > REST)
   assert.equal(tearTimeline(SUCK_FROM).open, 1)
 })
 

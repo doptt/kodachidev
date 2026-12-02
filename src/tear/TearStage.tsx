@@ -2,7 +2,7 @@ import { useEffect, useRef, type Ref } from 'react'
 import { StarField } from '@/blackhole/StarField'
 import { setLight } from '@/motion/light'
 import { createTear, type TearRenderer } from './renderer'
-import { PIN, SPARK_FROM, ZOOM_MAX, tearTimeline } from './timeline'
+import { PIN, ZOOM_MAX, tearTimeline } from './timeline'
 
 /** How long the eased scroll takes to catch up with the page, seconds: enough to take the steps out of a wheel. */
 const EASE = 0.09
@@ -34,8 +34,8 @@ export type TearStageProps = {
  * The tear in space.
  *
  * A tall stretch of page whose one screen stays put while it scrolls by. A
- * point in the middle of it lights and gives; a rip runs out to both edges of
- * the screen and opens, pouring tan and gold light. Scrolling on, the camera
+ * rip lies right across it, a line of light as it comes up the screen, and
+ * opens as the page scrolls, pouring tan and gold light. Scrolling on, the camera
  * is drawn into it until its light is the whole screen and has burnt out to
  * white. All that while the white page that follows has been coming up
  * underneath the stage, hidden by it (the stage is in front, and black where
@@ -159,7 +159,8 @@ export function TearStage({ runIn, onFail, onWhite }: TearStageProps) {
       // stage, still white, has scrolled up past the bar
       setLight('tear', f.flood > LIGHT_AT && eased < PIN + 0.96)
 
-      const before = eased < SPARK_FROM - 0.05
+      // The stage is still below the screen
+      const before = eased < -1.05
       const over = f.flood >= 1
       if (!renderer || before || over) {
         if (!cleared) {
@@ -185,8 +186,6 @@ export function TearStage({ runIn, onFail, onWhite }: TearStageProps) {
           width,
           height,
           time,
-          spark: f.spark,
-          reach: f.reach,
           open: f.open,
           zoom: f.zoom,
           roll: ROLL * Math.pow(rush, 1.5),
@@ -252,7 +251,7 @@ export function TearStage({ runIn, onFail, onWhite }: TearStageProps) {
 
   return (
     <div ref={wrap} data-tear aria-hidden="true" className="pointer-events-none relative z-[1]" style={{ height: `${(PIN + 1) * 100}lvh` }}>
-      {/* The page turns from its periwinkle to its cream over the top of this stretch, as the crack runs */}
+      {/* The page turns from its periwinkle to its cream over the top of this stretch, as the tear comes up */}
       <div ref={runIn} data-bg-scene="blackhole" className="pointer-events-none absolute inset-x-0 top-0 h-[150lvh]" />
       {/* Black of its own, not the page's showing through: the white page is sliding up behind it */}
       <div ref={stage} data-tear-stage className="sticky top-0 h-lvh overflow-clip bg-black">

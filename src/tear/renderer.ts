@@ -1,5 +1,5 @@
 import { FRAG, VERT } from './shaders'
-import { RANGE, bakeShape, branches, spine } from './shape'
+import { RANGE, bakeShape, branches } from './shape'
 
 /** Samples along the tear in the strip its shape is read from: about one a pixel on a laptop screen. */
 const SHAPE_SAMPLES = 4096
@@ -9,8 +9,6 @@ export type TearFrameInput = {
   width: number
   height: number
   time: number
-  spark: number
-  reach: number
   open: number
   zoom: number
   roll: number
@@ -33,8 +31,6 @@ const UNIFORMS = [
   'uView',
   'uPx',
   'uTime',
-  'uSpark',
-  'uReach',
   'uOpen',
   'uZoom',
   'uRoll',
@@ -44,7 +40,6 @@ const UNIFORMS = [
   'uRange',
   'uBranch',
   'uBranchLen',
-  'uTips',
 ] as const
 
 /**
@@ -130,8 +125,6 @@ export function createTear(canvas: HTMLCanvasElement): TearRenderer | null {
       gl.uniform2f(loc.uView, f.width, f.height)
       gl.uniform1f(loc.uPx, canvas.height / Math.max(1, f.height) || px)
       gl.uniform1f(loc.uTime, f.time)
-      gl.uniform1f(loc.uSpark, f.spark)
-      gl.uniform1f(loc.uReach, f.reach)
       const ax = (0.5 * f.width) / Math.max(1, f.height)
       if (ax !== branchesFor) {
         branchesFor = ax
@@ -142,8 +135,6 @@ export function createTear(canvas: HTMLCanvasElement): TearRenderer | null {
       }
       gl.uniform4fv(loc.uBranch, branchAt)
       gl.uniform1fv(loc.uBranchLen, branchLen)
-      const tip = f.reach * (ax * 1.25 + 0.05)
-      gl.uniform4f(loc.uTips, -tip, spine(-tip), tip, spine(tip))
       gl.uniform1f(loc.uRange, RANGE)
       gl.uniform1f(loc.uOpen, f.open)
       gl.uniform1f(loc.uZoom, f.zoom)

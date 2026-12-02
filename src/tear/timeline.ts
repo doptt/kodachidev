@@ -6,9 +6,10 @@
  * where the stage pins. It is negative while the stage is still coming up the
  * screen, 0 as it pins, and PIN when it lets go. The sequence, in screens:
  *
- *   before 0   a point in the middle of the stage lights
- *   0 .. 0.6   a crack runs out from that point to both edges of the screen
- *   0.2 .. 1.9 the crack opens into the tear; light pours out. Left alone here it lives by itself
+ *   before 0   the tear is there already as the stage comes up the screen: a glowing line right across it,
+ *              open a little (REST). (It used to begin as a point of light from which a dim crack ran out to
+ *              the edges; the owner wanted it alight from the start, and no flare in the middle.)
+ *   0 .. 1.9   it opens; light pours out. Left alone here it lives by itself
  *   1.9 .. 3.0 the way in: the camera goes for the tear, slowly and then all at once
  *   3.0        the whole screen is white. The white page (sections/Rift.tsx) has been coming up underneath
  *              the stage all this while, hidden by it, and is in place by now: the stage is taken away, and
@@ -18,12 +19,11 @@
 /** Screens of scroll the stage is pinned for. */
 export const PIN = 3.0
 
-/** The point starts to glow this far before the pin. */
-export const SPARK_FROM = -0.5
-/** The crack has reached both edges. */
-export const CRACK_END = 0.6
-/** The crack starts to open into the tear. */
-export const OPEN_FROM = 0.2
+/**
+ * Where the opening would have started from nothing, were it not held at REST until the stage pins: this far
+ * before the pin. It sets how far open the tear is while it waits.
+ */
+export const OPEN_FROM = -0.58
 /** The way in starts; the tear is fully open by here. */
 export const SUCK_FROM = 1.9
 /** The screen is all white from here. */
@@ -40,11 +40,7 @@ export const ZOOM_MAX = 64
 const RUSH = 2.6
 
 export type TearFrame = {
-  /** 0..1: the glow at the point where it will give, before anything tears. */
-  spark: number
-  /** 0..1: how far the crack has run from the middle toward the edges (1 is past both). */
-  reach: number
-  /** 0..1: how far the tear has opened. */
+  /** REST..1: how far the tear has opened. */
   open: number
   /** The camera's scale on the tear: 1 at rest, ZOOM_MAX as the screen goes white. */
   zoom: number
@@ -58,14 +54,17 @@ const smoothstep = (a: number, b: number, x: number) => {
   return t * t * (3 - 2 * t)
 }
 
+/** How far the tear has opened at `s`: held where it is until the stage pins. */
+const opening = (s: number) => Math.pow(smoothstep(OPEN_FROM, SUCK_FROM, Math.max(0, s)), 0.8)
+
+/** How far open the tear is before any scrolling opens it: a line of light, not yet a gap to see into. */
+export const REST = opening(0)
+
 /** Everything the scene shows at `s` screens past the pin. */
 export function tearTimeline(s: number): TearFrame {
   const rush = clamp01((s - SUCK_FROM) / (WHITE_FROM - SUCK_FROM))
   return {
-    spark: smoothstep(SPARK_FROM, 0, s),
-    // Quick off the mark, slowing as it nears the edges
-    reach: 1 - Math.pow(1 - clamp01(s / CRACK_END), 2.2),
-    open: Math.pow(smoothstep(OPEN_FROM, SUCK_FROM, s), 0.8),
+    open: opening(s),
     zoom: Math.exp(Math.log(ZOOM_MAX) * Math.pow(rush, RUSH)),
     flood: smoothstep(SUCK_FROM + 0.62 * (WHITE_FROM - SUCK_FROM), WHITE_FROM - 0.04, s),
   }

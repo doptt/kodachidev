@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type Ref } from 'react
 import { motion } from 'motion/react'
 import { ABOUT } from '@/content/about'
 import { DOODLES, MOON_DISC, type Doodle } from '@/content/doodles'
+import { InkSheet } from '@/components/effects/InkSheet'
 import { RevealText } from '@/components/effects/RevealText'
 import { SquigglyText } from '@/components/effects/SquigglyText'
 import { Reveal } from '@/components/ui/Reveal'
@@ -217,6 +218,9 @@ export function Rift({ runIn }: { runIn: Ref<HTMLDivElement> }) {
             />
           )}
         </div>
+
+        {/* The pointer paints on the white in black, behind the drawing and the words: they show through it in white */}
+        {!reduced && <InkSheet />}
 
         {/* The words take the pointer only where they are: everywhere else it reaches the drawing under them */}
         <div className="pointer-events-none relative mx-auto max-w-[110rem] px-5 sm:px-8 lg:px-12">
