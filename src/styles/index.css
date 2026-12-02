@@ -9,6 +9,8 @@
   --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
   --font-hero: 'Outfit Variable', ui-sans-serif, system-ui, sans-serif;
+  /* The hero's headline alone: wide and hairline-thin (chosen by the owner from screenshots/hero-fonts) */
+  --font-headline: 'Unbounded Variable', 'Outfit Variable', ui-sans-serif, system-ui, sans-serif;
   --font-nav: 'Montserrat Variable', ui-sans-serif, system-ui, sans-serif;
   /* The navigation bar and its phone menu */
   --font-bar: 'Sora Variable', ui-sans-serif, system-ui, sans-serif;
@@ -567,6 +569,141 @@ html[data-bh-reduced] .bh-stars-stage {
 }
 
 /*
+ * On white. One stretch of the page is white (the tear's flash and the
+ * section after it, sections/Rift.tsx); while it is under the navigation
+ * <html> carries data-light (motion/light.ts), and whatever is marked
+ * data-light-ink is drawn in black: the bar, the scroll rail. The inks are the
+ * theme's own variables, set again here, so every rule that uses them follows.
+ */
+[data-light-ink] :is(.nav-wordmark, .nav-dot, .nav-mark, .nav-fill) {
+  transition:
+    color var(--duration-base) var(--ease-glass),
+    background-color var(--duration-base) var(--ease-glass),
+    box-shadow var(--duration-base) var(--ease-glass);
+}
+html[data-light] [data-light-ink] {
+  --color-ink: #0b0b0d;
+  --color-ink-soft: #2a2a2e;
+  --color-ink-muted: #55555c;
+  --color-ink-faint: #77777e;
+  --nav-accent: #0b0b0d;
+  --nav-accent-hover: #000;
+  --nav-glow: transparent;
+  --nav-rim: transparent;
+  color: #0b0b0d;
+}
+html[data-light] .cursor-circle {
+  --cursor: #0b0b0d;
+  --cursor-glow: transparent;
+}
+html[data-light] .touch-ripple {
+  --ripple: #0b0b0d;
+}
+/* The way into the white where there is no tear: black runs down into it. (There is no way out: the white ends in a straight edge.) */
+.rift-in {
+  background: linear-gradient(to bottom, #000 0%, #0b0b0b 12%, #2c2c2c 30%, #6d6d6d 50%, #b8b8b8 70%, #ececec 88%, #fff 100%);
+}
+
+/*
+ * The white "about me" page (sections/Rift.tsx), after the owner's mock-up. Its drawing is the mock-up's own, in
+ * pieces (content/doodles.ts): each is placed by where its middle was in the mock-up, as fractions of this section
+ * (--x across, --y down), and sized by the section's width (--w, with --r its height over its width). Inside each
+ * piece the picture rides up and down for ever, every one at its own pace (--dur, --delay) and reach (--amp, --tilt).
+ *
+ * The moon stands on the foot of the section, and the words are kept clear of it by the section's padding, which is
+ * the moon's height (its width times 0.2402, the picture's proportions) and a little more.
+ *
+ * All but the specks can be picked up and thrown; where a piece has been thrown to is a transform written on it by
+ * motion/play.ts, over the one that centres it here.
+ */
+.about-light {
+  --moon-w: 65.3%;
+  --doodle-scale: 1;
+  /* The sky: a screen of drawing above the words. The bare white under the moon: the moon fades into it. */
+  --sky: 100lvh;
+  --foot: clamp(3.5rem, 10lvh, 7rem);
+  padding-top: calc(var(--sky) + clamp(7rem, 19lvh, 12rem));
+  padding-bottom: calc(65.3vw * 0.2402 + 2.25rem + var(--foot));
+}
+.doodle {
+  position: absolute;
+  left: calc(var(--x) * 100%);
+  top: calc(var(--sky) + var(--y) * (100% - var(--sky)));
+  width: calc(var(--w) * 100% * var(--doodle-scale));
+  aspect-ratio: 1 / var(--r);
+  transform: translate(-50%, -50%);
+}
+/* A piece of the sky is placed in the first screen of the section */
+.doodle[data-field='sky'] {
+  top: calc(var(--y) * var(--sky));
+}
+.doodle-float {
+  display: block;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+  animation: doodle-float var(--dur) var(--ease-in-out-soft) var(--delay) infinite alternate;
+}
+@keyframes doodle-float {
+  from {
+    transform: translateY(calc(var(--amp) * -1)) rotate(calc(var(--tilt) * -1));
+  }
+  to {
+    transform: translateY(var(--amp)) rotate(var(--tilt));
+  }
+}
+.about-moon {
+  position: absolute;
+  bottom: var(--foot);
+  /* The mock-up cut the moon off square; here it fades away into the white below it */
+  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
+  left: calc(var(--x) * 100% - var(--moon-w) / 2);
+  width: var(--moon-w);
+  max-width: none;
+  user-select: none;
+}
+/* A piece that can be picked up and thrown (motion/play.ts) */
+.doodle[data-play] {
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: pan-y;
+  will-change: transform;
+}
+.doodle[data-held] {
+  cursor: grabbing;
+  z-index: 2;
+}
+/*
+ * A phone: the words take the whole width, so the pieces that lay to either side of them in the mock-up are left
+ * out; those above are drawn up into the space over the words, those below stay by the moon, and all are larger.
+ * The moon is half as wide again as the screen, with the cat still on it.
+ */
+@media (width < 48rem) {
+  .about-light {
+    --moon-w: 150%;
+    --doodle-scale: 2.3;
+    padding-top: calc(var(--sky) + 10.5rem);
+    padding-bottom: calc(150vw * 0.2402 + 1.5rem + var(--foot));
+  }
+  .doodle[data-band='mid'] {
+    display: none;
+  }
+  .doodle[data-band='top'] {
+    top: calc(var(--sky) + var(--y) * (100% - var(--sky)) * 0.72);
+  }
+  /* The sky has more than a narrow screen can hold at this size: every other piece is left out */
+  .doodle[data-field='sky']:nth-child(even) {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .doodle-float {
+    animation: none;
+  }
+}
+
+/*
  * The sound switch (SoundToggle): four bars, still while the sound is off and
  * rising and falling out of step while it is on.
  */
@@ -977,6 +1114,12 @@ html.hide-native-cursor * {
   }
 }
 
+/* The picture, where it stands in for the grains, is cut off along the same line as they and the strands are (strands/shaders.ts) */
+.hero-figure img {
+  -webkit-mask-image: linear-gradient(192.9deg, #000 79%, transparent 85.5%);
+  mask-image: linear-gradient(192.9deg, #000 79%, transparent 85.5%);
+}
+
 /* While the figure is drawn as grains on the canvas (src/strands/figure.ts), its picture steps aside, and its breathing is done there */
 .hero-figure[data-live] img {
   opacity: 0 !important;
@@ -1017,6 +1160,31 @@ html.hide-native-cursor * {
   }
 }
 
+/*
+ * The headline's full stop drifts through the hero's colours: the blue,
+ * periwinkle, violet and pink of the strands and of the hairline round
+ * "Explore work". It goes up the run and back, so it never jumps.
+ */
+.hero-period {
+  color: #8e96ff;
+  text-shadow: 0 0 0.3em color-mix(in oklab, currentColor 60%, transparent);
+  animation: hero-period 1.8s var(--ease-in-out-soft) infinite alternate;
+}
+@keyframes hero-period {
+  0% {
+    color: #5b8cff;
+  }
+  34% {
+    color: #8e96ff;
+  }
+  67% {
+    color: #c58bff;
+  }
+  100% {
+    color: #f3a0e2;
+  }
+}
+
 /* The small tracked lines above and below the words */
 .hero-eyebrow {
   font-family: var(--font-nav);
@@ -1027,12 +1195,12 @@ html.hide-native-cursor * {
   text-transform: uppercase;
   color: rgb(214 218 255 / 0.5);
 }
-.hero-dot {
-  width: 0.6rem;
-  height: 0.6rem;
-  border-radius: 50%;
-  background: linear-gradient(140deg, #7fa0ff, #b48cff 60%, #f09be0);
-  box-shadow: 0 0 14px rgb(142 150 255 / 0.8);
+.hero-mark {
+  flex: none;
+  width: 0.7rem;
+  height: 0.7rem;
+  overflow: visible;
+  filter: drop-shadow(0 0 5px rgb(142 150 255 / 0.8));
 }
 
 /* "Explore work": a hairline of the strands' colours round a black pill */
@@ -1041,7 +1209,6 @@ html.hide-native-cursor * {
   display: inline-flex;
   min-height: 3.3rem;
   align-items: center;
-  gap: 0.8rem;
   border-radius: 9999px;
   padding: 0 1.95rem;
   font-family: var(--font-nav);
@@ -1051,7 +1218,8 @@ html.hide-native-cursor * {
   transition:
     box-shadow var(--duration-base) var(--ease-glass),
     border-color var(--duration-base) var(--ease-glass),
-    color var(--duration-base) var(--ease-glass);
+    color var(--duration-base) var(--ease-glass),
+    scale 200ms cubic-bezier(0.2, 0, 0, 1);
 }
 .hero-cta {
   background:
@@ -1075,9 +1243,90 @@ html.hide-native-cursor * {
   color: var(--color-ink);
 }
 
+/*
+ * What a button does under the pointer (components/ui/MagneticLink.tsx), after
+ * the owner's Kyvora buttons. The pull toward the pointer is a transform
+ * written by the component; here are the band of light that crosses the
+ * button as the pointer arrives, the arrow that swaps, and the give on a press
+ * (on `scale`, so it does not fight the transform).
+ */
+.cta {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  flex: none;
+  user-select: none;
+  white-space: nowrap;
+}
+.cta:active {
+  scale: 0.98;
+}
+.cta-label {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+/* Parked off the left edge; it crosses once on the way in and snaps back, unseen, on the way out */
+.cta-sweep {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 45%;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgb(214 220 255 / 0.2), transparent);
+  transform: translateX(-130%) skewX(-18deg);
+}
+.cta:hover > .cta-sweep {
+  transform: translateX(300%) skewX(-18deg);
+  transition: transform 600ms cubic-bezier(0.2, 0, 0, 1);
+}
+.cta-arrow {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  width: 13px;
+  height: 13px;
+  overflow: hidden;
+}
+.cta-arrow > svg {
+  position: absolute;
+  inset: 0;
+}
+.cta-arrow > svg:first-child {
+  transition:
+    translate 160ms cubic-bezier(0.4, 0, 1, 1),
+    opacity 160ms cubic-bezier(0.4, 0, 1, 1);
+}
+.cta-arrow > svg:last-child {
+  translate: -13px 13px;
+  opacity: 0;
+  transition:
+    translate 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.cta:hover .cta-arrow > svg:first-child,
+.cta:focus-visible .cta-arrow > svg:first-child {
+  translate: 13px -13px;
+  opacity: 0;
+}
+.cta:hover .cta-arrow > svg:last-child,
+.cta:focus-visible .cta-arrow > svg:last-child {
+  translate: 0 0;
+  opacity: 1;
+  transition-delay: 60ms;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hero-heart,
   .hero-breath {
+    animation: none;
+  }
+  .cta-sweep {
+    display: none;
+  }
+  .hero-period {
     animation: none;
   }
 }

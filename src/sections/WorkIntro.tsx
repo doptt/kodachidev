@@ -6,7 +6,8 @@ import { NoiseBackground } from '@/components/effects/NoiseBackground'
 import { WORK_INTRO } from '@/content/projects'
 import { useCoarsePointer, usePrefersReducedMotion } from '@/hooks/useMediaQuery'
 import { cn } from '@/lib/cn'
-import { AboutSpace } from './AboutSpace'
+import { Numbers } from './Numbers'
+import { Rift } from './Rift'
 
 // The scene, its shaders and the renderer stay out of the main bundle
 const BlackHoleScene = lazy(() => import('@/blackhole/BlackHoleScene'))
@@ -74,11 +75,11 @@ function Caption({ reduced }: { reduced: boolean }) {
 }
 
 /**
- * The way into the Work section, in three parts down the page:
+ * What lies between the sentence and the projects, in three parts down the page:
  *
- *   1. a run-in of nothing but the page's background, where it fades to black
- *      and the first stars drift in;
- *   2. About, set in that dark (see AboutSpace);
+ *   1. the tear in space and the white "about me" page it opens on (see Rift);
+ *      the page turns to its dark palette as the tear opens;
+ *   2. black space again, and a few numbers in it (see Numbers);
  *   3. the black hole: the page pins on it, with a short caption and a button
  *      while it idles, and scrolling falls into it until the screen is black.
  *
@@ -90,7 +91,12 @@ function Caption({ reduced }: { reduced: boolean }) {
  * fades to black over the same scroll.
  */
 export function WorkIntro({ onEntered, onExited, onProgress }: WorkIntroProps) {
-  const runInRef = useRef<HTMLDivElement>(null)
+  // The stretch of page the fade to the dark palette is timed against: the top of the tear where there is one
+  // (Rift), the run-in before the numbers where there is not. Held as state, so that when one gives way to the
+  // other (the tear failing, say) the driver below starts again on the right element.
+  const [tearRunIn, setTearRunIn] = useState<HTMLDivElement | null>(null)
+  const [aboutRunIn, setAboutRunIn] = useState<HTMLDivElement | null>(null)
+  const runIn = tearRunIn ?? aboutRunIn
   const sectionRef = useRef<HTMLDivElement>(null)
   const reduced = usePrefersReducedMotion()
   const [near, setNear] = useState(false)
@@ -100,10 +106,9 @@ export function WorkIntro({ onEntered, onExited, onProgress }: WorkIntroProps) {
   // Scroll → progress, theme and dim, published to CSS and to `blackHole`
   useEffect(() => {
     const section = sectionRef.current
-    const runIn = runInRef.current
     if (!section || !runIn) return
     return startDriver(section, runIn, { reducedMotion: reduced })
-  }, [reduced])
+  }, [reduced, runIn])
 
   // Load the scene ahead of time: once the page has been idle for a few seconds
   // after loading, or when it is about to scroll into view, whichever is first.
@@ -175,25 +180,11 @@ export function WorkIntro({ onEntered, onExited, onProgress }: WorkIntroProps) {
 
   return (
     <>
-      {/*
-        Run-in: a stretch of nothing but the page's own background, after the
-        section above. This is where the page fades to black (the driver times
-        the fade against this element), so the fade has the screen to itself.
-      */}
-      <div
-        ref={runInRef}
-        aria-hidden="true"
-        data-bg-scene="blackhole"
-        data-strands-turn
-        className={cn('relative', reduced ? 'h-[60lvh]' : 'h-[150lvh]')}
-      >
-        {/* Stars scroll up into view over the second half of that fade, thin at first */}
-        <div className={cn('absolute inset-x-0 bottom-0', reduced ? 'h-[45lvh]' : 'h-[100lvh]')}>
-          <StarField seed={0x51a7} className="bh-stars-runin" />
-        </div>
-      </div>
+      {/* The tear in space, and the white "about me" page on the other side of it */}
+      <Rift runIn={setTearRunIn} />
 
-      <AboutSpace />
+      {/* Black space again: a few numbers, after a run-in of stars */}
+      <Numbers runIn={setAboutRunIn} short={!!tearRunIn} />
 
       <div
         ref={sectionRef}

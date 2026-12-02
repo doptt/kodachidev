@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import { motion, useMotionValueEvent, useScroll, useTransform, type MotionValue } from 'motion/react'
 import { RevealText } from '@/components/effects/RevealText'
+import { MagneticLink } from '@/components/ui/MagneticLink'
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery'
 
 const smooth = (a: number, b: number, x: number) => {
@@ -136,7 +137,21 @@ export function Hero() {
       >
         <div className="max-w-[46rem]">
           <motion.p {...rise(0.15)} className="hero-eyebrow mb-6 flex items-center gap-4 md:mb-8">
-            <span aria-hidden="true" className="hero-dot" />
+            {/* The site's pyramid (PyramidGlyph's outline), filled: at this size its line drawing would not read */}
+            <svg aria-hidden="true" className="hero-mark" viewBox="2 2.5 20 19">
+              <defs>
+                <linearGradient id="hero-mark-lit" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stopColor="#a9c0ff" />
+                  <stop offset="1" stopColor="#7f8cff" />
+                </linearGradient>
+                <linearGradient id="hero-mark-shade" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stopColor="#b48cff" />
+                  <stop offset="1" stopColor="#f09be0" />
+                </linearGradient>
+              </defs>
+              <path d="M12 3 2.5 16.5 13.5 21Z" fill="url(#hero-mark-lit)" />
+              <path d="M12 3 13.5 21 21.5 15.5Z" fill="url(#hero-mark-shade)" />
+            </svg>
             Beyond the ordinary
           </motion.p>
 
@@ -144,7 +159,7 @@ export function Hero() {
           <h1
             ref={title}
             id="hero-title"
-            className="font-hero text-[clamp(2.75rem,1.05rem+4.85vw,6.1rem)] leading-[0.98] tracking-[-0.028em] [font-weight:260]"
+            className="font-(family-name:--font-headline) text-[clamp(2.425rem,0.881rem+3.49vw,4.515rem)] leading-[1.06] tracking-[-0.04em] [font-weight:200]"
           >
             <RevealText as="span" className="block" wordClassName="text-silver" text="A different" delay={0.3} stagger={0.12} duration={0.9} />
             <RevealText
@@ -152,7 +167,7 @@ export function Hero() {
               className="block"
               text={[
                 { text: 'kind of gravity', className: 'text-silver' },
-                { text: '.', className: 'text-periwinkle-300' },
+                { text: '.', className: 'hero-period' },
               ]}
               delay={0.52}
               stagger={0.12}
@@ -163,29 +178,17 @@ export function Hero() {
           <RevealText
             as="p"
             className="mt-7 max-w-[32rem] text-[clamp(1rem,0.9rem+0.42vw,1.18rem)] leading-[1.55] text-pretty text-ink-muted/80 md:mt-8"
-            text="I’m Noah. I design and build secure, engaging web applications."
+            text="Secure, modern, and engaging web applications."
             delay={0.95}
           />
 
-          <motion.div {...rise(1.2)} className="mt-8 flex flex-wrap items-center gap-3 md:mt-10 md:gap-4">
-            <a href="#work" className="hero-cta group focus-ring">
+          <motion.div {...rise(1.2)} className="mt-8 flex flex-wrap items-center gap-3 md:mt-10 md:gap-6">
+            <MagneticLink href="#work" arrow className="hero-cta focus-ring">
               Explore work
-              <svg
-                width="13"
-                height="13"
-                viewBox="0 0 16 16"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                aria-hidden="true"
-                className="transition-transform duration-(--duration-base) ease-(--ease-glass) group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-              >
-                <path d="M4 12 12 4M5.5 4H12v6.5" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-            </a>
-            <a href="#about" className="hero-cta-quiet focus-ring">
+            </MagneticLink>
+            <MagneticLink href="#about" className="hero-cta-quiet focus-ring">
               About me
-            </a>
+            </MagneticLink>
           </motion.div>
         </div>
       </motion.div>

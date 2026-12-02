@@ -8,6 +8,7 @@ import { Footer } from '@/components/layout/Footer'
 import { ScrollRail } from '@/components/layout/ScrollRail'
 import { CursorCircle } from '@/components/effects/CursorCircle'
 import { Hero } from '@/sections/Hero'
+import { Statement } from '@/sections/Statement'
 import { TouchRipple } from '@/components/effects/TouchRipple'
 import { DebugReadout } from '@/components/dev/DebugReadout'
 import { Work } from '@/sections/Work'
@@ -34,8 +35,7 @@ export default function App() {
       <TouchRipple />
       <main>
         <Hero key={held ? 'held' : 'live'} />
-        {/* Where "What I build" stood (src/sections/Build.tsx): its space, held empty while its replacement is decided */}
-        <div aria-hidden="true" data-bg-scene="build" className="h-[220lvh] md:h-[160lvh] lg:h-[130lvh]" />
+        <Statement />
         <Work />
         <About />
         <Contact />

@@ -109,7 +109,11 @@ uniform float uAlpha;
 out vec4 colour;
 void main() {
   // Opacity is the brightest channel, so the colour is a valid premultiplied one (see the strands' shader for why not 0)
-  vec3 rgb = texture(uGrains, vUv).rgb * uAlpha;
+  // The streaks that trail from the figure stop where the strands do: along the line the owner drew under it
+  // (the same line as in strands/shaders.ts, in the figure's box), over a short fade
+  vec2 along = normalize(vec2(0.64, 0.16));
+  float past = dot(vUv - vec2(0.03, 0.81), vec2(-along.y, along.x));
+  vec3 rgb = texture(uGrains, vUv).rgb * uAlpha * (1.0 - smoothstep(-0.05, 0.012, past));
   colour = vec4(rgb, min(1.0, max(rgb.r, max(rgb.g, rgb.b))));
 }
 `

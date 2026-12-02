@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type Ref } from 'react'
 import { motion, useScroll, useTransform, type MotionValue } from 'motion/react'
 import { ABOUT } from '@/content/about'
 import { StarField } from '@/blackhole/StarField'
@@ -6,10 +6,11 @@ import { RevealText } from '@/components/effects/RevealText'
 import { ScrambleText } from '@/components/effects/ScrambleText'
 import { Reveal } from '@/components/ui/Reveal'
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery'
+import { cn } from '@/lib/cn'
 
-/** The headline, split the way it is set: a small lead-in, then two enormous words. */
-const LEAD_IN = 'A bit'
-const BIG = 'about me'
+/** The headline, split the way it is set: a small lead-in, then one enormous word. */
+const LEAD_IN = ABOUT.numbers.lead
+const BIG = ABOUT.numbers.big
 const NBSP = String.fromCharCode(160)
 
 const label = 'font-mono text-[0.72rem] tracking-[0.08em] text-bh-glow'
@@ -186,14 +187,25 @@ function Ink({ text }: { text: string }) {
   )
 }
 
+
 /**
- * About, set in the dark between the page and the black hole: nothing here but
- * stars, so the type can be the light source. A small lead-in sits over two
- * enormous glowing words that light up letter by letter as they scroll into
- * place; underneath, the bio decodes itself out of scrambled letters, beside
- * three numbers.
+ * A few numbers, set in the dark between the white "about me" page and the
+ * black hole: nothing here but stars, so the type can be the light source. A
+ * small lead-in sits over one enormous glowing word that lights up letter by
+ * letter as it scrolls into place; underneath are the three numbers, and
+ * beside them the same thing said in words, decoding itself out of scrambled
+ * letters.
+ *
+ * (This was the "about me" section, and its enormous words said so, until the
+ * owner moved the bio onto the white page: sections/Rift.tsx.)
+ *
+ * Before it comes a run-in: a stretch of nothing but black, in which the
+ * first stars drift in. `runIn` is handed that stretch. Where there is no tear
+ * above it is where the page turns to its dark palette, and the black hole's
+ * driver times that against it; where there is, the page has turned already
+ * and the run-in is only a breath of space, so `short` makes it brief.
  */
-export function AboutSpace() {
+export function Numbers({ runIn, short }: { runIn?: Ref<HTMLDivElement>; short?: boolean }) {
   const headline = useRef<HTMLHeadingElement>(null)
   const reduced = usePrefersReducedMotion()
   // 0 as the headline comes in at the bottom of the screen, 1 once it is a third of the way up
@@ -201,70 +213,65 @@ export function AboutSpace() {
   const drift = useTransform(scrollYProgress, [0, 1], ['3%', '0%'])
 
   return (
-    <section
-      id="about"
-      aria-labelledby="about-title"
-      data-bg-scene="blackhole"
-      className="relative overflow-x-clip pb-[42lvh] pt-[8lvh]"
-    >
-      <StarField seed={0x77c1} />
-
-      <div className="relative mx-auto max-w-[110rem] px-5 sm:px-8 lg:px-12">
-        <h2 id="about-title" ref={headline} aria-label={`${LEAD_IN} ${BIG}.`} className="relative">
-          <RevealText
-            className="mb-[0.6vw] block pl-[0.4vw] font-hero text-[clamp(1rem,0.55rem+1.25vw,1.75rem)] font-medium uppercase tracking-[0.01em] text-bh-accent"
-            text={`${LEAD_IN},`}
-          />
-          <motion.span
-            aria-hidden="true"
-            data-strands-end
-            className="bigtext relative block whitespace-nowrap text-[clamp(4.1rem,20.4vw,24rem)]"
-            style={reduced ? undefined : { x: drift }}
-          >
-            {/* The wide, soft light the words throw into the dark around them */}
-            <motion.span className="bigtext-aura" style={reduced ? undefined : { opacity: scrollYProgress }} />
-            {reduced ? (
-              <span className="bigtext-static relative">{BIG}</span>
-            ) : (
-              BIG.split('').map((char, i) => <Letter key={i} char={char} index={i} count={BIG.length} progress={scrollYProgress} />)
-            )}
-            {!reduced && <Ink text={BIG} />}
-          </motion.span>
-        </h2>
-
-        <div className="mt-[clamp(3.5rem,7vw,7rem)] grid gap-y-14 lg:grid-cols-12 lg:gap-x-10">
-          {/* Numbers */}
-          <div className="lg:col-span-4">
-            <RevealText as="p" className={label} text="////// In numbers" />
-            <dl className="mt-7 space-y-7">
-              {ABOUT.stats.map((s, i) => (
-                // One <div> per pair, directly inside the <dl>: the only grouping a description list allows
-                <Reveal key={s.label} delay={i * 0.1} className="flex items-baseline gap-5 border-t border-bh-accent/15 pt-5">
-                  <dt className="order-2 font-mono text-[0.8rem] tracking-[0.02em] text-bh-glow">{s.label}</dt>
-                  <dd className="bigtext-number order-1 min-w-[5.5ch] font-hero text-[clamp(2.1rem,1.5rem+1.6vw,3rem)] leading-none tracking-[-0.03em]">
-                    {s.value}
-                  </dd>
-                </Reveal>
-              ))}
-            </dl>
-          </div>
-
-          {/* Bio */}
-          <div className="lg:col-span-7 lg:col-start-6">
-            <RevealText as="p" className={label} text="////// Bio" />
-            <ScrambleText
-              className="mt-7 font-mono text-[clamp(1rem,0.9rem+0.45vw,1.3rem)] leading-[1.55] text-[#eadfc9]"
-              text={ABOUT.intro}
-            />
-            <div className="mt-8 space-y-6">
-              {ABOUT.body.map((p) => (
-                <ScrambleText key={p} className="max-w-[46rem] font-mono text-[0.9rem] leading-[1.8] text-[#b3a792]" text={p} />
-              ))}
-            </div>
-            <RevealText as="p" className={`${label} mt-12`} text="/// The work is further down" delay={0.2} />
-          </div>
+    <>
+      <div ref={runIn} aria-hidden="true" data-bg-scene="blackhole" className={cn('relative', reduced ? 'h-[60lvh]' : short ? 'h-[55lvh]' : 'h-[150lvh]')}>
+        {/* Stars scroll up into view, thin at first */}
+        <div className={cn('absolute inset-x-0 bottom-0', reduced ? 'h-[45lvh]' : short ? 'h-[55lvh]' : 'h-[100lvh]')}>
+          <StarField seed={0x51a7} className="bh-stars-runin" />
         </div>
       </div>
-    </section>
+
+      <section id="numbers" aria-labelledby="numbers-title" data-bg-scene="blackhole" className="relative overflow-x-clip pb-[42lvh] pt-[8lvh]">
+        <StarField seed={0x77c1} />
+
+        <div className="relative mx-auto max-w-[110rem] px-5 sm:px-8 lg:px-12">
+          <h2 id="numbers-title" ref={headline} aria-label={`${LEAD_IN} ${BIG}.`} className="relative">
+            <RevealText
+              className="mb-[0.6vw] block pl-[0.4vw] font-hero text-[clamp(1rem,0.55rem+1.25vw,1.75rem)] font-medium uppercase tracking-[0.01em] text-bh-accent"
+              text={`${LEAD_IN},`}
+            />
+            <motion.span
+              aria-hidden="true"
+              className="bigtext relative block whitespace-nowrap text-[clamp(4.1rem,20.4vw,24rem)]"
+              style={reduced ? undefined : { x: drift }}
+            >
+              {/* The wide, soft light the words throw into the dark around them */}
+              <motion.span className="bigtext-aura" style={reduced ? undefined : { opacity: scrollYProgress }} />
+              {reduced ? (
+                <span className="bigtext-static relative">{BIG}</span>
+              ) : (
+                BIG.split('').map((char, i) => <Letter key={i} char={char} index={i} count={BIG.length} progress={scrollYProgress} />)
+              )}
+              {!reduced && <Ink text={BIG} />}
+            </motion.span>
+          </h2>
+
+          <div className="mt-[clamp(3.5rem,7vw,7rem)] grid gap-y-14 lg:grid-cols-12 lg:gap-x-10">
+            {/* Numbers */}
+            <div className="lg:col-span-4">
+              <RevealText as="p" className={label} text="////// In numbers" />
+              <dl className="mt-7 space-y-7">
+                {ABOUT.stats.map((s, i) => (
+                  // One <div> per pair, directly inside the <dl>: the only grouping a description list allows
+                  <Reveal key={s.label} delay={i * 0.1} className="flex items-baseline gap-5 border-t border-bh-accent/15 pt-5">
+                    <dt className="order-2 font-mono text-[0.8rem] tracking-[0.02em] text-bh-glow">{s.label}</dt>
+                    <dd className="bigtext-number order-1 min-w-[5.5ch] font-hero text-[clamp(2.1rem,1.5rem+1.6vw,3rem)] leading-none tracking-[-0.03em]">
+                      {s.value}
+                    </dd>
+                  </Reveal>
+                ))}
+              </dl>
+            </div>
+
+            {/* The same, in words */}
+            <div className="lg:col-span-7 lg:col-start-6">
+              <RevealText as="p" className={label} text="////// In words" />
+              <ScrambleText className="mt-7 max-w-[40rem] font-mono text-[clamp(1rem,0.9rem+0.45vw,1.3rem)] leading-[1.55] text-[#eadfc9]" text={ABOUT.numbers.note} />
+              <RevealText as="p" className={`${label} mt-12`} text="/// The work is further down" delay={0.2} />
+            </div>
+          </div>
+        </div>
+      </section>
+    </>
   )
 }

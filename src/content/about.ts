@@ -44,6 +44,16 @@ export const ABOUT = {
   ],
   /** Heading of the "how I work" panel further down the page. */
   approach: { eyebrow: 'Approach', title: 'How I work.' },
+  /**
+   * The dark section after the white "about me" page: it used to carry the bio under an enormous "about me", and now
+   * carries the numbers. The headline is a small lead-in over one enormous word; the note says the numbers in words
+   * and nothing more (written without the owner: theirs to reword).
+   */
+  numbers: {
+    lead: 'A few',
+    big: 'numbers',
+    note: 'A typical build takes one to four weeks. I usually reply within a day. And everything is hand-built: no templates.',
+  },
   stats: [
     { value: '1–4 wks', label: 'Typical build time' },
     { value: '24h', label: 'Usual reply time' },
@@ -57,5 +67,6 @@ export const ABOUT = {
   traits: readonly Trait[]
   stack: readonly StackItem[]
   approach: { eyebrow: string; title: string }
+  numbers: { lead: string; big: string; note: string }
   stats: readonly Stat[]
 }

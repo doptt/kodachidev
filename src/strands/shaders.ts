@@ -11,9 +11,11 @@
  *   the orbit    the first third: it leaves the figure's heart and winds
  *                round the figure on a tilted ellipse, which turns slowly by
  *                itself and faster as the page scrolls;
- *   the descent  the rest: it runs down the page in wide sweeps, as part of a
- *                ribbon of fibres that twist round each other, and in its last
- *                stretch every ribbon draws in to one point.
+ *   the descent  the rest: it leaves the figure downward in wide sweeps, as
+ *                part of a ribbon of fibres that twist round each other. Only
+ *                its first stretch is seen: the strands are cut off along a
+ *                line under the figure (see the fragment shader), at the
+ *                owner's word. They used to run on down the page.
  *
  * Positions are in page pixels (the descent is part of the page and scrolls
  * with it); the scroll offset is taken off at the end.
@@ -154,9 +156,17 @@ void main() {
   // A hairline core, nearly white, inside a wide soft halo of the strand's own colour
   float core = exp(-a * 110.0);
   float halo = exp(-a * 5.5) * (1.0 - a);
+  // Where the strands stop: a line the owner drew across them under the figure, from its lower left up to the
+  // left and down to the right (in the figure's box: 0,0 its top left, 1,1 its bottom right). Past it they are
+  // gone, over a short fade, so nothing runs on down the page.
+  const vec2 CUT_A = vec2(0.03, 0.81);
+  const vec2 CUT_B = vec2(0.67, 0.97);
+  vec2 along = normalize(CUT_B - CUT_A);
+  float past = dot(vFigure - CUT_A, vec2(-along.y, along.x));
+  float kept = 1.0 - smoothstep(-0.05, 0.012, past);
   // The figure's body hides what passes behind it
   float body = texture(uBody, vFigure).r * step(0.0, vFigure.x) * step(vFigure.x, 1.0) * step(0.0, vFigure.y) * step(vFigure.y, 1.0);
-  vec3 rgb = (vColour * halo * 0.2 + mix(vColour, vec3(1.0), 0.62) * core) * vBright * (1.0 - body * vBehind);
+  vec3 rgb = (vColour * halo * 0.2 + mix(vColour, vec3(1.0), 0.62) * core) * vBright * (1.0 - body * vBehind) * kept;
   // The light's own opacity is its brightest channel, which keeps the colour a valid premultiplied one. It used to be
   // written with alpha 0 (pure added light), which most screens show, but a colour brighter than its alpha is not
   // defined: on a screen whose colours the browser converts (HDR, a wide-gamut panel) such pixels come out as nothing.

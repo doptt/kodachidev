@@ -16,6 +16,7 @@ const links = [
  * top of the screen with the name spaced wide on the left, three small
  * tracked links on the right, the sound switch and an accent dot. It has no
  * backing and no hairline: the text and icons float on the page. Its accent turns from periwinkle to cream as the page does (.nav-vars),
+ * it turns black over the one white stretch of the page (data-light-ink, see motion/light.ts),
  * and it goes down with the black hole's fall (.bh-dims). On phones the links
  * move into a full-screen menu.
  */
@@ -60,7 +61,7 @@ export function Nav() {
 
   return (
     <header data-bh-vars="theme dim" className="nav-vars pointer-events-none fixed inset-x-0 top-0 z-50">
-      <div className="nav-bar bh-dims pointer-events-auto relative">
+      <div data-light-ink={open ? undefined : ''} className="nav-bar bh-dims pointer-events-auto relative">
         <nav
           aria-label="Main"
           className={cn(

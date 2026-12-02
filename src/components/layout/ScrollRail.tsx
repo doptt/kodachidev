@@ -55,7 +55,7 @@ export function ScrollRail() {
   const current = SECTIONS[active]
 
   return (
-    <div aria-hidden="true" data-bh-vars="theme dim" className="nav-vars bh-dims pointer-events-none fixed right-5 top-1/2 z-40 hidden -translate-y-1/2 xl:block">
+    <div aria-hidden="true" data-light-ink="" data-bh-vars="theme dim" className="nav-vars bh-dims pointer-events-none fixed right-5 top-1/2 z-40 hidden -translate-y-1/2 xl:block">
       <div
         className={cn(
           'flex flex-col items-center gap-4 transition-opacity duration-(--duration-slow) ease-(--ease-glass)',

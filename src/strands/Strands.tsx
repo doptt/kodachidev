@@ -58,10 +58,10 @@ function measure(): Layout | null {
 }
 
 /**
- * The live strands: threads of light that wind round the hero's figure and,
- * as the page scrolls, pour down through the sections under it, turn from
- * violet to gold in the run-in, draw together and end at the first letter of
- * "about me" as it lights.
+ * The live strands: threads of light that wind round the hero's figure and
+ * leave it downward, where they are cut off along a line the owner drew under
+ * the figure (shaders.ts). They used to pour on down the page to "about me";
+ * the path is still worked out that far, and only its start is seen.
  *
  * A transparent canvas fixed over the page's background and under its
  * content, so glass panels blur the strands that pass behind them. It draws
@@ -137,8 +137,8 @@ export function Strands() {
       stale = true
     }
 
-    /** True once the page is past everything the strands run through. */
-    const past = () => !!layout && window.scrollY > layout.endY + height * 0.4
+    /** True once the figure, and with it everything of the strands that is seen, has scrolled away. */
+    const past = () => !!layout && window.scrollY > layout.figureY + layout.figureH * 1.2
 
     const frame = (now: number) => {
       raf = 0
