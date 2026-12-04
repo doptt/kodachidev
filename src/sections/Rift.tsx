@@ -3,6 +3,7 @@ import { motion } from 'motion/react'
 import { ABOUT } from '@/content/about'
 import { DOODLES, MOON_DISC, type Doodle } from '@/content/doodles'
 import { InkSheet } from '@/components/effects/InkSheet'
+import { MoonCat } from '@/components/effects/MoonCat'
 import { RevealText } from '@/components/effects/RevealText'
 import { SquigglyText } from '@/components/effects/SquigglyText'
 import { Reveal } from '@/components/ui/Reveal'
@@ -112,7 +113,8 @@ function Floater({ doodle, index, still, shown }: { doodle: Doodle; index: numbe
  *         with shapes from a sheet of marker doodles the owner gave filling
  *         the space the mock-up left empty. All but the specks can be picked
  *         up with the mouse and thrown: nothing here has any weight.
- *         The cat sits on the moon at the foot of it. The headline wobbles
+ *         The cat sits on the moon at the foot of it, wagging its tail and
+ *         now and then licking a paw (effects/MoonCat.tsx). The headline wobbles
  *         (Aceternity's Squiggly Text), and the navigation turns black while
  *         the white is under it (motion/light.ts).
  *   out   the moon fades into a little bare white, which ends in a straight
@@ -132,7 +134,7 @@ export function Rift({ runIn }: { runIn: Ref<HTMLDivElement> }) {
   const lead = useRef<HTMLDivElement>(null)
   const section = useRef<HTMLElement>(null)
   const drawing = useRef<HTMLDivElement>(null)
-  const moonRef = useRef<HTMLImageElement>(null)
+  const moonRef = useRef<HTMLDivElement>(null)
 
   // The pieces can be taken hold of and thrown. The moon is something to bounce off: its disc, in the drawing's
   // own pixels, from where its picture stands.
@@ -199,12 +201,8 @@ export function Rift({ runIn }: { runIn: Ref<HTMLDivElement> }) {
             <Floater key={i} doodle={d} index={i} still={reduced} shown={shown} />
           ))}
           {moon && (
-            <motion.img
+            <motion.div
               ref={moonRef}
-              src={moon.src}
-              alt=""
-              decoding="async"
-              draggable={false}
               className="about-moon"
               style={{ '--x': moon.x, '--w': moon.w } as CSSProperties}
               {...(reduced
@@ -215,7 +213,11 @@ export function Rift({ runIn }: { runIn: Ref<HTMLDivElement> }) {
                     viewport: { once: true, margin: '0px 0px -4% 0px' },
                     transition: { type: 'spring', stiffness: 90, damping: 16, mass: 1 },
                   })}
-            />
+            >
+              <img src={moon.src} alt="" decoding="async" draggable={false} />
+              {/* The cat is not in the picture: it is drawn over it, so that it can wag its tail and lick its paw */}
+              <MoonCat still={reduced} />
+            </motion.div>
           )}
         </div>
 

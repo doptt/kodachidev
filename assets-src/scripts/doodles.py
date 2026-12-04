@@ -1,7 +1,7 @@
 """
 Lifts the doodles out of the owner's mock-up of the white page (whitepageref.png in the repo root) so that each can
 move by itself on the site: the planets, comets, stars and sparkles one by one, the specks (dots, diamonds, the
-little constellations) in small clusters, and the cat on the moon as one piece.
+little constellations) in small clusters, and the moon as one piece, without its cat (CAT_GONE below).
 
     python assets-src/scripts/doodles.py            writes public/about/*.webp and src/content/doodles.ts
     python assets-src/scripts/doodles.py --check    also writes screenshots/doodles-check.jpg, each piece boxed
@@ -22,7 +22,7 @@ import random
 import sys
 from pathlib import Path
 import numpy as np
-from PIL import Image, ImageFilter, ImageDraw
+from PIL import Image, ImageChops, ImageFilter, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / 'whitepageref.png'
@@ -58,6 +58,14 @@ TEXT = [
 # The moon is a disc whose top shows at the foot of the picture: its middle (across, down) and its radius, in pixels.
 # Whatever ink has its middle inside it (the craters, the hatching) is part of the moon, as is the cat that sits on it.
 MOON = (890, 1768, 1046)
+# The page draws the cat itself, so that it can move (src/components/effects/MoonCat.tsx): the drawn one is taken out
+# of the moon's picture, down to the shadow it sits on, which stays. The shape cut away, in the moon picture's own
+# pixels (twice the mock-up's, from the picture's corner).
+CAT_GONE = [
+    (1417.5, 0), (1716.25, 0), (1716.25, 263), (1690, 259), (1675, 262.5), (1642.5, 262.5), (1630, 261.5),
+    (1592.5, 261), (1542.5, 252.5), (1497.5, 246.25), (1485, 243.75), (1485, 251.25), (1450, 251.25), (1450, 232.5),
+    (1454, 232.5), (1454, 150), (1417.5, 150),
+]
 SWELL = 19        # ink this close together (in pixels, odd) is one piece
 BIG = 22          # a piece at least this many pixels across stands alone; smaller ones go into clusters
 GRID = (5, 4)     # the clusters: columns and rows across the picture
@@ -250,11 +258,17 @@ def main():
     rows = []
     boxes = []
 
-    def emit(name, kind, box, only=None):
+    def emit(name, kind, box, only=None, gone=None):
         x0, y0, x1, y1 = box
         x0, y0, x1, y1 = max(0, x0 - PAD), max(0, y0 - PAD), min(W, x1 + PAD), min(H, y1 + PAD)
         a = alpha if only is None else np.where(only, alpha, 0)
-        piece(a, (x0, y0, x1, y1)).save(OUT / f'{name}.webp', lossless=True, method=6)
+        picture = piece(a, (x0, y0, x1, y1))
+        if gone:
+            # Cut out at four times the size, so the cut's edge is as smooth as the ink's
+            keep = Image.new('L', (picture.width * 4, picture.height * 4), 255)
+            ImageDraw.Draw(keep).polygon([(x * 4, y * 4) for x, y in gone], fill=0)
+            picture.putalpha(ImageChops.multiply(picture.getchannel('A'), keep.resize(picture.size, Image.LANCZOS)))
+        picture.save(OUT / f'{name}.webp', lossless=True, method=6)
         rows.append((name, kind, (x0 + x1) / 2 / W, (y0 + y1) / 2 / H, (x1 - x0) / W, (y1 - y0) / (x1 - x0), y1 / H, 'page'))
         boxes.append((kind, (x0, y0, x1, y1), name))
 
@@ -263,7 +277,7 @@ def main():
     on_moon = lambda b: b[2] - b[0] > 400 or np.hypot((b[0] + b[2]) / 2 - MOON[0], (b[1] + b[3]) / 2 - MOON[1]) < MOON[2]
     moon = [p for p in pieces if on_moon(p['box'])]
     moon_box = (max(0, min(p['box'][0] for p in moon) - PAD), max(0, min(p['box'][1] for p in moon) - PAD), min(W, max(p['box'][2] for p in moon) + PAD))
-    emit('moon', 'moon', (min(p['box'][0] for p in moon), min(p['box'][1] for p in moon), max(p['box'][2] for p in moon), max(p['box'][3] for p in moon)), np.isin(labels, [p['id'] for p in moon]))
+    emit('moon', 'moon', (min(p['box'][0] for p in moon), min(p['box'][1] for p in moon), max(p['box'][2] for p in moon), max(p['box'][3] for p in moon)), np.isin(labels, [p['id'] for p in moon]), CAT_GONE)
     for p in sorted(pieces, key=lambda p: (p['box'][1] // 60, p['box'][0])):
         x0, y0, x1, y1 = p['box']
         if on_moon(p['box']):

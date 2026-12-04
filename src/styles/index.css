@@ -698,6 +698,18 @@ html[data-light] .touch-ripple {
   max-width: none;
   user-select: none;
 }
+.about-moon img {
+  display: block;
+  width: 100%;
+  user-select: none;
+}
+/* The cat (components/effects/MoonCat.tsx), where it stood in the moon's picture: 360 of its 2290 pixels, 1380 across */
+.moon-cat {
+  position: absolute;
+  top: 0;
+  left: 60.262%;
+  width: 15.7205%;
+}
 /* A piece that can be picked up and thrown (motion/play.ts) */
 .doodle[data-play] {
   pointer-events: auto;
