@@ -139,6 +139,7 @@ src/
     glass/              GlassSurface, LiquidGlass (the glass panels of the purple sections)
     ui/                 Section, Bento, Reveal, PyramidGlyph
     hero/, build/       PyramidMark (the particle pyramid), IsoArt (the line drawings in What I build)
+    orbit/              ToolOrbit (the ring the tools ride in How I work), glyphs (their marks)
   stage/                the one shared canvas every 3D scene but the black hole draws on
   motion/               timing tokens, smooth scrolling, the preloader's logic
   background/           the purple field behind the first sections (a stage scene)
@@ -168,7 +169,7 @@ tests/                  unit tests of the pure modules
 | 5 | About | `sections/AboutSpace.tsx` | `#about`. Huge glowing "about me", three numbers, the bio decoding itself out of scrambled letters. |
 | 6 | Black hole | `sections/WorkIntro.tsx` + `src/blackhole/` | `#work`. Pinned for 600lvh. A caption and "See more" while it idles, then the fall, ending in exact black. |
 | 7 | Projects | `sections/LensedWork.tsx` + `src/lens/` | `#work-projects`. Pinned for about 695lvh. The lensed sky: a picture above a glowing tan horizon, its words in the shadow below; the next comes up over the horizon and unrolls into place. |
-| 8 | How I work | `sections/About.tsx` | `#approach`. Four traits and the tools list in a bento panel, recoloured cream by the `on-dark` class. |
+| 8 | How I work | `sections/About.tsx` | `#approach`. The tools ride a ring of light toward a glint at its right-hand end (`components/orbit/ToolOrbit.tsx`, after `orbitref.gif`): it drifts, is geared to the page's scroll, can be dragged, and the buttons under it bring one kind of tool to the front. The four traits follow as plain columns under hairlines. Cream and tan throughout, by the `on-dark` class. |
 | 9 | Contact | `sections/Contact.tsx` + `src/moon/` + `src/alien/` | `#contact`. Pinned for 380lvh. The moon, the alien, and a pin for each way of getting in touch. |
 | 10 | Footer | `components/layout/Footer.tsx` | Site name, credit, links. Sticks to the bottom of the screen for the whole of the moon section. |
 

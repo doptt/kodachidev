@@ -42,8 +42,16 @@ export const ABOUT = {
     { label: 'Vite', category: 'Tooling' },
     { label: 'Git', category: 'Tooling' },
   ],
-  /** Heading of the "how I work" panel further down the page. */
-  approach: { eyebrow: 'Approach', title: 'How I work.' },
+  /**
+   * Heading of the "how I work" section further down the page: over the ring the tools ride, with the four traits
+   * under it. The lede and the label over the traits were written without the owner: theirs to reword.
+   */
+  approach: {
+    eyebrow: 'Approach',
+    title: 'How I work.',
+    lede: 'The tools I build with, and the habits I keep on every build.',
+    traits: '////// On every build',
+  },
   /**
    * The dark section after the white "about me" page: it used to carry the bio under an enormous "about me", and now
    * carries the numbers. The headline is a small lead-in over one enormous word; the note says the numbers in words
@@ -66,7 +74,7 @@ export const ABOUT = {
   body: readonly string[]
   traits: readonly Trait[]
   stack: readonly StackItem[]
-  approach: { eyebrow: string; title: string }
+  approach: { eyebrow: string; title: string; lede: string; traits: string }
   numbers: { lead: string; big: string; note: string }
   stats: readonly Stat[]
 }

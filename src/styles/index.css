@@ -944,6 +944,194 @@ html[data-bh-entered] [data-bh-stage]::after {
 }
 
 /*
+ * The orbit (components/orbit/ToolOrbit.tsx): the tools I use, riding a ring of
+ * light, in the Approach section. The stage runs the full width of the screen
+ * whatever column it sits in. The ring is a canvas; the light at its
+ * right-hand end is a few fixed gradients, of which only the opacity of one
+ * moves; and each tool is a list item placed by the component, a point on the
+ * ring with its mark floating above it and its name hanging under it.
+ */
+.orbit {
+  --icon: 2.25rem;
+  --glint: 0.72;
+  position: relative;
+  left: 50%;
+  width: 100vw;
+  height: 17rem;
+  translate: -50% 0;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.orbit[data-held] {
+  cursor: grabbing;
+}
+@media (width >= 48rem) {
+  .orbit {
+    --glint: 1;
+    height: clamp(21rem, 33vw, 36rem);
+  }
+}
+/* It comes up as the wheel winds into place: the ring first, then the light at its end catches */
+.orbit-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 1600ms var(--ease-out-soft);
+  /* The companion rings run on past the stage: they fade out rather than stop at its edge */
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 14%, #000 86%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 14%, #000 86%, transparent 100%);
+}
+.orbit-glint {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  opacity: 0;
+  scale: 0.35;
+  transition:
+    opacity 900ms var(--ease-out-soft) 350ms,
+    scale 1500ms var(--ease-out-soft) 350ms;
+}
+.orbit[data-in] .orbit-ring {
+  opacity: 1;
+}
+.orbit[data-in] .orbit-glint {
+  opacity: 1;
+  scale: 1;
+}
+.orbit-glint > i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  border-radius: 50%;
+}
+.orbit-glint-halo {
+  width: calc(30rem * var(--glint));
+  height: calc(30rem * var(--glint));
+  background: radial-gradient(closest-side, rgb(255 237 193 / 0.17), rgb(214 190 150 / 0.07) 38%, rgb(188 166 142 / 0.02) 68%, transparent);
+}
+.orbit-glint-bloom {
+  width: calc(8rem * var(--glint));
+  height: calc(8rem * var(--glint));
+  background: radial-gradient(closest-side, rgb(255 246 222 / 0.9), rgb(255 237 193 / 0.36) 28%, rgb(255 237 193 / 0.1) 55%, transparent 72%);
+  /* It swells over each tool it takes in (--swell, 0..1, written by the component) */
+  scale: calc(1 + 0.5 * var(--swell, 0));
+  animation: orbit-breathe 4.3s var(--ease-in-out-soft) infinite alternate;
+}
+/* The four-pointed flare the page's stars throw (blackhole/StarField.tsx), held */
+.orbit-glint > .orbit-glint-ray {
+  width: calc(13rem * var(--glint));
+  height: 1.5px;
+  border-radius: 0;
+  background: linear-gradient(90deg, transparent, rgb(255 244 214 / 0.85) 50%, transparent);
+  scale: calc(1 + 0.4 * var(--swell, 0)) 1;
+}
+.orbit-glint > .orbit-glint-ray-up {
+  width: calc(5.5rem * var(--glint));
+  rotate: 90deg;
+}
+.orbit-glint-core {
+  width: calc(0.6rem * var(--glint));
+  height: calc(0.6rem * var(--glint));
+  background: #fffdf6;
+  box-shadow:
+    0 0 10px 3px rgb(255 246 222 / 0.95),
+    0 0 28px 9px rgb(255 237 193 / 0.5);
+}
+@keyframes orbit-breathe {
+  from {
+    opacity: 0.62;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.orbit-items {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.orbit-item {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  will-change: transform;
+}
+/* A tool's mark: two fixed pictures, the second white-hot, of which only the opacity changes as it meets the light */
+.orbit-icon {
+  position: absolute;
+  left: calc(var(--icon) / -2);
+  top: calc(var(--icon) / -2);
+  width: var(--icon);
+  height: var(--icon);
+  color: #dfd0b4;
+  opacity: 0;
+  pointer-events: auto;
+  will-change: transform, opacity;
+}
+/* Room round it for the pointer */
+.orbit-icon::before {
+  content: '';
+  position: absolute;
+  inset: -0.7rem;
+  border-radius: 50%;
+}
+.orbit-icon svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: currentColor;
+  filter: drop-shadow(0 0 6px rgb(255 237 193 / 0.25));
+}
+/* The hairline round a mark whose original is a solid tile (orbit/glyphs.ts) */
+.orbit-icon .orbit-frame {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+.orbit-icon .orbit-hot {
+  color: #fffaf0;
+  opacity: 0;
+  filter: drop-shadow(0 0 4px rgb(255 237 193 / 0.95)) drop-shadow(0 0 15px rgb(255 237 193 / 0.6));
+  will-change: opacity;
+}
+.orbit-name {
+  position: absolute;
+  left: 0;
+  top: 1rem;
+  translate: -50% 0;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+  color: var(--color-ink-muted);
+  opacity: 0;
+  transition: color var(--duration-base) var(--ease-glass);
+  will-change: opacity;
+}
+.orbit-item[data-lit] .orbit-name {
+  color: var(--color-bh-highlight);
+}
+@media (prefers-reduced-motion: reduce) {
+  .orbit-glint-bloom {
+    animation: none;
+  }
+}
+
+/*
  * The moon (Contact): the picture's sky is the page's own black, so its top
  * edge is feathered away rather than left as a line across the stars.
  */
