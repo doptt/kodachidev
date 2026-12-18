@@ -86,6 +86,62 @@ function still() {
   })
 }
 
+/** Remembered for the tab, so a reload does not ask again. */
+const GATE_KEY = 'kodachi:wip-ok'
+
+/**
+ * The work-in-progress notice, shown once loading is done. The mark lifts away,
+ * the notice rises into its place, and the page is uncovered only when the
+ * visitor presses Continue. The page cannot be scrolled behind it.
+ */
+function gate(el: HTMLElement, next: () => void) {
+  const button = el.querySelector<HTMLButtonElement>('.pl-go')
+  let seen = false
+  try {
+    seen = sessionStorage.getItem(GATE_KEY) === '1'
+  } catch {}
+  if (!button || seen) return next()
+
+  // The inline failsafe would hide the notice after a while; with scripts running it is not needed
+  el.style.animation = 'none'
+  el.removeAttribute('aria-hidden')
+  el.setAttribute('role', 'dialog')
+  el.setAttribute('aria-modal', 'true')
+  el.setAttribute('aria-labelledby', 'pl-note')
+  el.classList.add('is-gated')
+  button.tabIndex = 0
+
+  // Wheel and touch are stopped here, before the smooth scroller (listening on window) sees them
+  const block = (e: Event) => {
+    e.preventDefault()
+    e.stopPropagation()
+  }
+  el.addEventListener('wheel', block, { passive: false })
+  el.addEventListener('touchmove', block, { passive: false })
+  const root = document.documentElement
+  const overflow = root.style.overflow
+  root.style.overflow = 'hidden'
+  const focus = window.setTimeout(() => button.focus({ preventScroll: true }), 500)
+
+  button.addEventListener(
+    'click',
+    () => {
+      try {
+        sessionStorage.setItem(GATE_KEY, '1')
+      } catch {}
+      window.clearTimeout(focus)
+      button.disabled = true
+      button.blur()
+      el.removeEventListener('wheel', block)
+      el.removeEventListener('touchmove', block)
+      root.style.overflow = overflow
+      el.setAttribute('aria-hidden', 'true')
+      next()
+    },
+    { once: true },
+  )
+}
+
 /**
  * Runs the preloader. Call once, after the page has mounted. Safe to call
  * again (React's StrictMode mounts twice): later calls do nothing.
@@ -127,14 +183,15 @@ export function runIntro() {
     if (left) return
     left = true
     const wait = Math.max(0, MIN_MS - (performance.now() - began))
+    window.setTimeout(() => gate(el, reveal), wait)
+  }
+  const reveal = () => {
+    setPhase('revealing')
+    el.classList.add('is-leaving')
     window.setTimeout(() => {
-      setPhase('revealing')
-      el.classList.add('is-leaving')
-      window.setTimeout(() => {
-        el.remove()
-        setPhase('done')
-      }, DURATION.reveal * 1000 + 80)
-    }, wait)
+      el.remove()
+      setPhase('done')
+    }, DURATION.reveal * 1000 + 80)
   }
   const finish = () => {
     if (finished) return

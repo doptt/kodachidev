@@ -48,11 +48,52 @@
       }
       #preloader .pl-line { position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: rgb(183 188 255 / 0.12); }
       #preloader .pl-line i { display: block; height: 100%; background: #b7bcff; transform-origin: left; transform: scaleX(var(--p, 0)); }
+      #preloader .pl-mark, #preloader .pl-gate { grid-area: 1 / 1; }
+      #preloader .pl-count { transition: opacity 500ms linear; }
+
+      /* The work-in-progress notice: once loading is done the mark lifts away and this rises into its place */
+      #preloader .pl-gate {
+        display: flex; flex-direction: column; align-items: center; gap: 2rem;
+        padding: 0 16px; text-align: center;
+        opacity: 0; visibility: hidden; transform: translateY(12px);
+        transition: opacity 640ms cubic-bezier(0.22, 1, 0.36, 1), transform 900ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 900ms;
+      }
+      #preloader.is-gated .pl-mark { transform: translateY(-28px); opacity: 0; }
+      #preloader.is-gated .pl-count { opacity: 0; }
+      #preloader.is-gated .pl-gate {
+        opacity: 1; visibility: visible; transform: none;
+        transition: opacity 640ms cubic-bezier(0.22, 1, 0.36, 1) 260ms, transform 900ms cubic-bezier(0.22, 1, 0.36, 1) 260ms, visibility 0s;
+      }
+      #preloader.is-gated.is-leaving .pl-gate {
+        opacity: 0; transform: translateY(-20px);
+        transition: opacity 500ms linear, transform 900ms cubic-bezier(0.65, 0, 0.35, 1);
+      }
+      #preloader .pl-note {
+        margin: 0; max-width: 30ch;
+        font: 300 clamp(1.0625rem, 0.95rem + 0.45vw, 1.25rem)/1.55 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+        color: #d3d7f6; text-wrap: balance;
+      }
+      /* The hero's own primary button (.hero-cta): gradient hairline, soft violet glow */
+      #preloader .pl-go {
+        min-height: 3.4rem; padding: 0 2.2rem; border-radius: 9999px; border: 1.5px solid transparent;
+        background:
+          linear-gradient(#04040b, #04040b) padding-box,
+          linear-gradient(100deg, #5b8cff 0%, #8e96ff 38%, #c58bff 72%, #f3a0e2 100%) border-box;
+        box-shadow: 0 0 22px -6px rgb(120 130 255 / 0.7), inset 0 0 18px -8px rgb(160 150 255 / 0.6);
+        color: #eef0ff; font: 400 1rem/1 'Montserrat Variable', ui-sans-serif, system-ui, sans-serif; cursor: pointer;
+        transition: box-shadow 320ms cubic-bezier(0.32, 0.72, 0, 1), scale 200ms cubic-bezier(0.2, 0, 0, 1);
+      }
+      #preloader .pl-go:hover { box-shadow: 0 0 34px -4px rgb(130 140 255 / 0.95), inset 0 0 22px -6px rgb(190 160 255 / 0.8); }
+      #preloader .pl-go:active { scale: 0.97; }
+      #preloader .pl-go:focus { outline: none; }
+      #preloader .pl-go:focus-visible { outline: 1px solid rgb(199 203 255 / 0.55); outline-offset: 5px; }
+
       @keyframes pl-failsafe { to { visibility: hidden; } }
       @media (prefers-reduced-motion: reduce) {
         #preloader { transition: opacity 300ms linear; }
         #preloader.is-leaving { clip-path: none; opacity: 0; }
         #preloader .pl-mark { transition: none; }
+        #preloader .pl-gate, #preloader.is-gated .pl-gate, #preloader.is-gated.is-leaving .pl-gate { transform: none; }
       }
     </style>
     <noscript><style>#preloader { display: none; }</style></noscript>
@@ -64,6 +105,10 @@
         <path pathLength="1" d="M12 3 13.5 21" />
         <path pathLength="1" d="M2.5 16.5 21.5 15.5" stroke-opacity="0.4" />
       </svg>
+      <div class="pl-gate">
+        <p class="pl-note" id="pl-note">This site is a work in progress, would you like to continue?</p>
+        <button type="button" class="pl-go" tabindex="-1">Continue</button>
+      </div>
       <span class="pl-count">000</span>
       <span class="pl-line"><i></i></span>
     </div>
