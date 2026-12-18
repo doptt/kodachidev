@@ -4,7 +4,7 @@ const [, , out, w = '1440', h = '900', ...stops] = process.argv
 const browser = await chromium.launch({ args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] })
 const page = await browser.newPage({ viewport: { width: +w, height: +h }, deviceScaleFactor: 1, hasTouch: +w < 600 })
 page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') console.log('[console]', m.text().slice(0, 200)) })
-await page.goto('http://localhost:5173/', { waitUntil: 'networkidle' })
+await page.goto(process.env.HERO_URL ?? 'http://localhost:5173/', { waitUntil: 'networkidle' })
 await page.waitForTimeout(4500)
 for (const stop of stops) {
   let target

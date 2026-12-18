@@ -10,6 +10,7 @@ export type TearFrameInput = {
   height: number
   time: number
   open: number
+  pour: number
   zoom: number
   roll: number
   flood: number
@@ -32,6 +33,7 @@ const UNIFORMS = [
   'uPx',
   'uTime',
   'uOpen',
+  'uPour',
   'uZoom',
   'uRoll',
   'uFlood',
@@ -137,6 +139,7 @@ export function createTear(canvas: HTMLCanvasElement): TearRenderer | null {
       gl.uniform1fv(loc.uBranchLen, branchLen)
       gl.uniform1f(loc.uRange, RANGE)
       gl.uniform1f(loc.uOpen, f.open)
+      gl.uniform1f(loc.uPour, f.pour)
       gl.uniform1f(loc.uZoom, f.zoom)
       gl.uniform1f(loc.uRoll, f.roll)
       gl.uniform1f(loc.uFlood, f.flood)

@@ -64,6 +64,7 @@ uniform float uTime;      // seconds
 
 // The tear (timeline.ts)
 uniform float uOpen;
+uniform float uPour;      // 0..1: the far light (shafts, the widest glow). 0 until the stage has pinned
 uniform float uZoom;
 uniform float uRoll;
 uniform float uFlood;
@@ -133,7 +134,7 @@ float motes(float x, float dOut, float side, float pxw) {
 }
 
 // The light of the tear at a point of the screen (p: screen heights from the middle, y up)
-float tear(vec2 p, float ax) {
+float tear(vec2 p, float ax, float far) {
   float cr = cos(uRoll);
   float sr = sin(uRoll);
   vec2 q = vec2(p.x * cr - p.y * sr, p.x * sr + p.y * cr) / uZoom;
@@ -164,8 +165,8 @@ float tear(vec2 p, float ax) {
   float flicker = 0.9 + 0.07 * sin(t * 1.3) + 0.05 * soft(t * 3.7);
   float lum = sqrt(clamp(g / GAP, 0.0, 1.5));
 
-  // Outside: a hot lip, then the glow falling away in three reaches
-  float e = lum * (1.15 * exp(-d * pxw / 1.2) + 0.3 * exp(-d / 0.007) + 0.17 * exp(-d / 0.035) + 0.08 * exp(-d / 0.16)) * flicker;
+  // Outside: a hot lip, then the glow falling away in three reaches. The widest is far light: see main
+  float e = lum * (1.15 * exp(-d * pxw / 1.2) + 0.3 * exp(-d / 0.007) + 0.17 * exp(-d / 0.035) + 0.08 * far * exp(-d / 0.16)) * flicker;
 
   // The torn edge has thickness: a lip of the dark turned up into the light, ragged along its far side
   vec4 lips = shape(x, 1.0);
@@ -183,7 +184,7 @@ float tear(vec2 p, float ax) {
   float r3 = 0.5 + 0.5 * soft(x0 * 47.0 + t * 0.13 + side * 9.0);
   float shaft = pow(r1, 2.5) * (0.3 + 0.7 * r2) * (0.75 + 0.25 * r3);
   float lum0 = sqrt(clamp(uOpen * span(x0, ax) * shape(x0, 0.0).g, 0.0, 1.5));
-  e += lum0 * shaft * 0.62 * exp(-d / 0.3) * smoothstep(0.0, 0.015, d) * flicker;
+  e += lum0 * shaft * 0.62 * far * exp(-d / 0.3) * smoothstep(0.0, 0.015, d) * flicker;
 
   // The spine of light along the middle of it
   float dc = abs(y - c) * inversesqrt(1.0 + sc * sc) * pxw;
@@ -230,7 +231,12 @@ void main() {
   float ax = 0.5 * uView.x / uView.y;
 
   float lines = uLines > 0.001 ? uLines * speedLines(p) : 0.0;
-  float e = tear(p, ax) + lines * 0.12 * (1.0 - uFlood);
+  // The far light reaches the edges of the stage, so there is none of it until the stage has pinned and its edges
+  // are the screen's: while the stage is coming up, the dark round the tear is exactly the black of the page above
+  // it, and no line shows where the stage begins. (The scroll is eased, so for a moment after a quick scroll back
+  // up the stage can be part way down the screen with light still out: it is kept off the stage's top and bottom.)
+  float far = uPour * mix(smoothstep(0.5, 0.3, abs(p.y)), 1.0, smoothstep(0.6, 1.0, uPour));
+  float e = tear(p, ax, far) + lines * 0.12 * (1.0 - uFlood);
 
   // The white: the light swamps everything, the dark included, and as it does it loses its gold. By the end it is
   // plain white, exactly, so the white page that comes up from under the stage cannot be told from it.

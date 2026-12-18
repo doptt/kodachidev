@@ -6,6 +6,12 @@ The shape is traced by hand over the cut figure (942 x 863, see
 hero-figure.py): finding it from the picture was tried and leaks, because the
 bright outline is not closed.
 
+This tracing is of the FIRST character (characterref.png). The second
+(bettercharref.png, 2026-12-13) stands in the same place but its shoulders and
+arm are drawn differently, and no mask has been traced for it: the strands the
+mask is for are switched off (`show: 0` in src/strands/Strands.tsx). Trace a
+new one before switching them back on.
+
     python assets-src/scripts/hero-mask.py
 """
 from pathlib import Path

@@ -187,6 +187,7 @@ export function TearStage({ runIn, onFail, onWhite }: TearStageProps) {
           height,
           time,
           open: f.open,
+          pour: f.pour,
           zoom: f.zoom,
           roll: ROLL * Math.pow(rush, 1.5),
           flood: f.flood,

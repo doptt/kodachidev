@@ -49,6 +49,7 @@ out float vBright;
 out vec3 vColour;
 out vec2 vFigure;
 out float vBehind;
+out float vY;           // CSS px down the screen
 
 const float SO = 0.34;
 const float TAU = 6.2831853;
@@ -136,6 +137,7 @@ void main() {
   vFigure = (page - uFigure.xy) / uFigure.zw;
   // Behind the figure on the far half of an orbit
   vBehind = inOrbit * smoothstep(0.25, -0.15, here.z);
+  vY = screen.y;
   gl_Position = vec4(screen.x / uView.x * 2.0 - 1.0, 1.0 - screen.y / uView.y * 2.0, 0.0, 1.0);
 }
 `
@@ -148,7 +150,11 @@ in float vBright;
 in vec3 vColour;
 in vec2 vFigure;
 in float vBehind;
+in float vY;
 uniform sampler2D uBody;
+uniform vec3 uFloor;    // the foot of the stage (CSS px down the screen), the height of the fade above it, and how much of it applies
+uniform vec3 uVeil;     // a band of shade down the screen: its top and its height (CSS px), and how dark it is at its darkest
+uniform float uShow;    // how much of the strands there is, 0..1: they go out as the figure leaves for the crowd
 out vec4 colour;
 
 void main() {
@@ -156,14 +162,20 @@ void main() {
   // A hairline core, nearly white, inside a wide soft halo of the strand's own colour
   float core = exp(-a * 110.0);
   float halo = exp(-a * 5.5) * (1.0 - a);
-  // Where the strands stop: a line the owner drew across them under the figure, from its lower left up to the
-  // left and down to the right (in the figure's box: 0,0 its top left, 1,1 its bottom right). Past it they are
-  // gone, over a short fade, so nothing runs on down the page.
-  const vec2 CUT_A = vec2(0.03, 0.81);
-  const vec2 CUT_B = vec2(0.67, 0.97);
+  // Where the strands stop: a line the owner drew across the figure just under the rings, at its waist, falling a
+  // little to the right (2026-12-11; in the figure's box: 0,0 its top left, 1,1 its bottom right). Past it they are
+  // gone, over a short fade: the stripes that used to hang down under the figure are not wanted.
+  const vec2 CUT_A = vec2(0.0, 0.638);
+  const vec2 CUT_B = vec2(1.0, 0.68);
   vec2 along = normalize(CUT_B - CUT_A);
   float past = dot(vFigure - CUT_A, vec2(-along.y, along.x));
-  float kept = 1.0 - smoothstep(-0.05, 0.012, past);
+  float kept = (1.0 - smoothstep(-0.06, 0.01, past)) * uShow;
+  // Among the crowd they end where the crowd does: faded out above the foot of the stage (see crowd.ts)
+  kept *= mix(1.0, smoothstep(uFloor.x, uFloor.x - uFloor.y, vY), uFloor.z);
+  // On a phone the hero's words lie over the figure, which is darkened under them (the page's .hero-shade, done here
+  // so that the headline, which is drawn on this canvas while it melts, is not darkened with it)
+  float veilT = (vY - uVeil.x) / uVeil.y;
+  kept *= 1.0 - uVeil.z * clamp(veilT / 0.36, 0.0, 1.0) * clamp((1.0 - veilT) / 0.3, 0.0, 1.0);
   // The figure's body hides what passes behind it
   float body = texture(uBody, vFigure).r * step(0.0, vFigure.x) * step(vFigure.x, 1.0) * step(0.0, vFigure.y) * step(vFigure.y, 1.0);
   vec3 rgb = (vColour * halo * 0.2 + mix(vColour, vec3(1.0), 0.62) * core) * vBright * (1.0 - body * vBehind) * kept;

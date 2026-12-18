@@ -8,7 +8,6 @@ import { Footer } from '@/components/layout/Footer'
 import { ScrollRail } from '@/components/layout/ScrollRail'
 import { CursorCircle } from '@/components/effects/CursorCircle'
 import { Hero } from '@/sections/Hero'
-import { Statement } from '@/sections/Statement'
 import { TouchRipple } from '@/components/effects/TouchRipple'
 import { DebugReadout } from '@/components/dev/DebugReadout'
 import { Work } from '@/sections/Work'
@@ -35,7 +34,6 @@ export default function App() {
       <TouchRipple />
       <main>
         <Hero key={held ? 'held' : 'live'} />
-        <Statement />
         <Work />
         <About />
         <Contact />

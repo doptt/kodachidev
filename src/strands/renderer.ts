@@ -1,4 +1,6 @@
+import { createCrowd, type Crowd, type CrowdFrame } from './crowd'
 import { createFigureGrains, type FigureGrains } from './figure'
+import { createHeadline, type Headline, type HeadlineFrame } from './headline'
 import { FRAG, VERT } from './shaders'
 
 /** Ribbons, and fibres in each. Thirty-odd hairlines in all. */
@@ -10,6 +12,13 @@ const SAMPLES = 720
 const WIDTH = 8
 /** White where the figure's body is (assets-src/scripts/hero-mask.py). */
 const BODY = '/hero/body.png'
+
+/**
+ * For measuring only (scripts/leads-cost.mjs): which parts of the picture are drawn. On the dev server it is on
+ * `window.__heroDraw`, so one part's cost on a given graphics card can be told from another's.
+ */
+const parts = { crowd: true, figure: true, strands: true, headline: true }
+if (import.meta.env.DEV && typeof window !== 'undefined') (window as unknown as { __heroDraw: typeof parts }).__heroDraw = parts
 
 /** Everything the picture depends on, set by the driver each frame. Lengths are CSS px, positions page px. */
 export type StrandsFrame = {
@@ -36,11 +45,39 @@ export type StrandsFrame = {
   /** The figure's grains: how visible they are, and the scale of its breathing. */
   figureAlpha: number
   breath: number
+  /** The strands' own width, as a share of their usual one: finer once the figure is small among the crowd. */
+  fine: number
+  /** The foot of the stage on the screen (CSS px), the height of the fade above it, and how much of it applies to the figure and its strands (0..1). */
+  floorY: number
+  floorSpan: number
+  floorOn: number
+  /** The band of shade under the hero's words on a phone: its top and height on the screen (CSS px) and its darkness, 0..1. */
+  veilY: number
+  veilSpan: number
+  veil: number
+  /** How far the figure's picture is feathered at its own edges, 0..1. */
+  edges: number
+  /** How much of the dust round the figure is cleared away, 0..1. */
+  dust: number
+  /** How much of the figure's second body there is, 0..1. */
+  twin: number
+  /** How much of the strands there is, 0..1. */
+  show: number
+  /** The crowd round the figure (crowd.ts), or null while there is none to draw. */
+  crowd: CrowdFrame | null
+  /** How bright the glow at the figure's heart is, 0..1. */
+  heart: number
+  /** The headline, while it is melting or its letters are in the air (headline.ts); null while the page's own text stands. */
+  headline: HeadlineFrame | null
 }
 
 export type StrandsRenderer = {
   /** The figure, as grains the pointer can push about (figure.ts). Null if its shader failed. */
   readonly figure: FigureGrains | null
+  /** The crowd round the figure (crowd.ts). Null if its shader failed. */
+  readonly crowd: Crowd | null
+  /** The headline as the canvas draws it (headline.ts). Null if its shader failed. */
+  readonly headline: Headline | null
   resize(width: number, height: number, dpr: number): void
   draw(frame: StrandsFrame): void
   clear(): void
@@ -79,6 +116,8 @@ export function createStrands(canvas: HTMLCanvasElement): StrandsRenderer | null
   }
 
   const figure = createFigureGrains(gl, { coarse: window.matchMedia('(pointer: coarse)').matches })
+  const crowd = createCrowd(gl)
+  const headline = createHeadline(gl)
 
   // One strip per fibre, joined into a single draw by repeating the end vertices (degenerate triangles)
   const fibres = RIBBONS * FIBRES
@@ -141,6 +180,9 @@ export function createStrands(canvas: HTMLCanvasElement): StrandsRenderer | null
     width: u('uWidth'),
     figure: u('uFigure'),
     gain: u('uGain'),
+    floor: u('uFloor'),
+    veil: u('uVeil'),
+    show: u('uShow'),
     body: u('uBody'),
   }
 
@@ -166,6 +208,8 @@ export function createStrands(canvas: HTMLCanvasElement): StrandsRenderer | null
   // builds a new renderer on the same canvas
   return {
     figure,
+    crowd,
+    headline,
     resize(width, height, dpr) {
       const w = Math.max(1, Math.round(width * dpr))
       const h = Math.max(1, Math.round(height * dpr))
@@ -180,8 +224,9 @@ export function createStrands(canvas: HTMLCanvasElement): StrandsRenderer | null
       gl.disable(gl.DEPTH_TEST)
       gl.enable(gl.BLEND)
       gl.blendFunc(gl.ONE, gl.ONE)
-      // The figure first, then the strands over it
-      figure?.draw({ width: f.width, height: f.height, scroll: f.scroll, figureX: f.figureX, figureY: f.figureY, figureW: f.figureW, figureH: f.figureH, breath: f.breath, alpha: f.figureAlpha })
+      // Those of the crowd who stand behind the figure, then the figure, then the strands over it
+      if (f.crowd && parts.crowd) crowd?.draw(f.crowd, false)
+      if (parts.figure) figure?.draw({ width: f.width, height: f.height, scroll: f.scroll, figureX: f.figureX, figureY: f.figureY, figureW: f.figureW, figureH: f.figureH, breath: f.breath, alpha: f.figureAlpha, floorY: f.floorY, floorSpan: f.floorSpan, floorOn: f.floorOn, heart: f.heart, veilY: f.veilY, veilSpan: f.veilSpan, veil: f.veil, edges: f.edges, time: f.time, dust: f.dust, twin: f.twin })
       gl.useProgram(program)
       gl.uniform2f(loc.view, f.width, f.height)
       gl.uniform1f(loc.scroll, f.scroll)
@@ -195,15 +240,22 @@ export function createStrands(canvas: HTMLCanvasElement): StrandsRenderer | null
       gl.uniform1f(loc.head, f.head)
       gl.uniform1f(loc.spin, f.spin)
       gl.uniform1f(loc.open, f.open)
-      gl.uniform1f(loc.width, WIDTH)
+      gl.uniform1f(loc.width, WIDTH * f.fine)
+      gl.uniform3f(loc.floor, f.floorY, f.floorSpan, f.floorOn)
+      gl.uniform3f(loc.veil, f.veilY, Math.max(1, f.veilSpan), f.veil)
       gl.uniform1f(loc.gain, Math.min(1, Math.max(0.5, f.width / 1100)))
       gl.uniform4f(loc.figure, f.figureX, f.figureY, f.figureW, f.figureH)
       gl.activeTexture(gl.TEXTURE0)
       gl.bindTexture(gl.TEXTURE_2D, body)
       gl.uniform1i(loc.body, 0)
       gl.bindVertexArray(vao)
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, fibres * perFibre)
+      gl.uniform1f(loc.show, f.show)
+      if (parts.strands && f.show > 0.003) gl.drawArrays(gl.TRIANGLE_STRIP, 0, fibres * perFibre)
       gl.bindVertexArray(null)
+      // And those who stand in front of it, their backs to us
+      if (f.crowd && parts.crowd) crowd?.draw(f.crowd, true)
+      // The headline over all of it, as the page's text was
+      if (f.headline && parts.headline) headline?.draw(f.headline)
     },
     clear() {
       if (gl.isContextLost()) return
@@ -213,6 +265,8 @@ export function createStrands(canvas: HTMLCanvasElement): StrandsRenderer | null
     dispose() {
       // On a lost context the deletes do nothing, which is what is wanted
       figure?.dispose()
+      crowd?.dispose()
+      headline?.dispose()
       image.onload = null
       gl.deleteTexture(body)
       gl.deleteBuffer(buffer)

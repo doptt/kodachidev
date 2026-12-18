@@ -1314,11 +1314,14 @@ html.hide-native-cursor * {
 }
 
 /*
- * The figure's box. Its proportions are the picture's (942 x 863), and the
- * live strands are placed by it, so it is sized here and never transformed.
- * Wide screens: it stands in the right half, a little off the edge, as tall as
- * the screen allows. Narrow screens: it fills the upper part, behind the top
- * of the words.
+ * The figure's box: the reference, down to the hips (942 x 863). The live
+ * strands are placed by it, so it is sized here and never transformed. Wide
+ * screens: it stands in the right half, a little off the edge, as tall as the
+ * screen allows. Narrow screens: it fills the upper part, behind the top of
+ * the words.
+ *
+ * The picture is taller than the box (942 x 1200): the rows under the hips
+ * were for the first character's legs and are empty now. Nothing clips them.
  */
 .hero-figure {
   aspect-ratio: 942 / 863;
@@ -1338,26 +1341,63 @@ html.hide-native-cursor * {
     bottom: 0;
   }
 }
-/* On a phone the words sit over the figure's lower half: darken under them */
+/* On a phone the words sit over the figure's lower half: darken under them (it goes when the words do, sections/Hero.tsx) */
+.hero-shade {
+  display: none;
+}
 @media (width < 64rem) {
-  .hero::after {
-    content: '';
-    position: absolute;
+  .hero-shade {
+    display: block;
     inset: 38% 0 0;
-    pointer-events: none;
     background: linear-gradient(to bottom, transparent, rgb(0 0 0 / 0.8) 36%, rgb(0 0 0 / 0.8) 70%, transparent);
+  }
+  /* Where the figure is drawn live it is darkened as it is drawn (uVeil in src/strands), which leaves the headline, drawn on the same canvas while it melts, as bright as it was */
+  .hero-figure[data-live] ~ .hero-shade {
+    display: none;
   }
 }
 
-/* The picture, where it stands in for the grains, is cut off along the same line as they and the strands are (strands/shaders.ts) */
-.hero-figure img {
-  -webkit-mask-image: linear-gradient(192.9deg, #000 79%, transparent 85.5%);
-  mask-image: linear-gradient(192.9deg, #000 79%, transparent 85.5%);
+/*
+ * While the headline melts and its letters float off, it is drawn on the
+ * canvas behind the page (src/strands/headline.ts), and the page's own text
+ * steps aside. It stays in the page for whatever reads the page aloud.
+ */
+#hero-title[data-drawn] {
+  opacity: 0;
 }
+
+/*
+ * The letters of the words above the crowd are boxes of their own, each put
+ * where it stands in its word as ordinary text (useLetterPlaces in
+ * sections/Hero.tsx), so that each can come in by itself.
+ */
+.leads-letter {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: inline-block;
+  white-space: pre;
+}
+
+/* The hero's second act: the same breath of indigo, behind the figure where it comes to rest among the crowd */
+.leads-haze {
+  background:
+    radial-gradient(34% 40% at 50% 60%, rgb(64 72 205 / 0.1) 0%, rgb(30 34 120 / 0.04) 52%, transparent 80%);
+}
+/* The words above the crowd: under the navigation, clear of the farthest row of heads */
+.leads-copy {
+  top: clamp(5.25rem, 12.5svh, 8.25rem);
+}
+
+/* (The figure's picture ends in a fade of its own at the waist: assets-src/scripts/hero-figure.py. Nothing masks it here.) */
 
 /* While the figure is drawn as grains on the canvas (src/strands/figure.ts), its picture steps aside, and its breathing is done there */
 .hero-figure[data-live] img {
   opacity: 0 !important;
+}
+/* So is the glow at its heart (figure.ts), which then goes with the figure when it crosses the screen */
+.hero-figure[data-live] .hero-heart {
+  display: none;
 }
 
 /* The figure breathes: it swells by a hair and settles, in step with the glow at its heart */
@@ -1374,8 +1414,10 @@ html.hide-native-cursor * {
   }
 }
 
-/* The glow under the figure's hand, breathing slowly. Only its opacity moves. */
+/* The glow under the figure's hand, breathing slowly. Only its opacity moves. Hidden since the second character
+   (2026-12-13): its reference has the orb drawn in, and the owner wants that picture as it is */
 .hero-heart {
+  display: none;
   position: absolute;
   left: 51%;
   top: 50%;
@@ -1420,10 +1462,10 @@ html.hide-native-cursor * {
   }
 }
 
-/* The small tracked lines above and below the words */
+/* The small tracked lines above and below the words. The hero's words and buttons were made 15% larger on 2026-12-13 (the owner) */
 .hero-eyebrow {
   font-family: var(--font-nav);
-  font-size: 0.65rem;
+  font-size: 0.7475rem;
   font-weight: 400;
   line-height: 1.2;
   letter-spacing: 0.34em;
@@ -1432,8 +1474,8 @@ html.hide-native-cursor * {
 }
 .hero-mark {
   flex: none;
-  width: 0.7rem;
-  height: 0.7rem;
+  width: 0.805rem;
+  height: 0.805rem;
   overflow: visible;
   filter: drop-shadow(0 0 5px rgb(142 150 255 / 0.8));
 }
@@ -1442,12 +1484,12 @@ html.hide-native-cursor * {
 .hero-cta,
 .hero-cta-quiet {
   display: inline-flex;
-  min-height: 3.3rem;
+  min-height: 3.795rem;
   align-items: center;
   border-radius: 9999px;
-  padding: 0 1.95rem;
+  padding: 0 2.2425rem;
   font-family: var(--font-nav);
-  font-size: 0.9rem;
+  font-size: 1.035rem;
   color: var(--color-ink);
   border: 1.5px solid transparent;
   transition:
@@ -1472,6 +1514,19 @@ html.hide-native-cursor * {
 .hero-cta-quiet {
   border-color: rgb(214 218 255 / 0.2);
   color: var(--color-ink-soft);
+}
+/* On a narrow phone the two buttons keep to one row, as they did before they were made larger: less room at their sides */
+@media (width < 26.25rem) {
+  .hero-cta,
+  .hero-cta-quiet {
+    padding: 0 1.3rem;
+  }
+}
+/* The arrow, 15% larger with the rest of the hero's button (the arrow is shared by every button on the site) */
+.hero-cta .cta-arrow,
+.hero-cta .cta-arrow > svg {
+  width: 15px;
+  height: 15px;
 }
 .hero-cta-quiet:hover {
   border-color: rgb(214 218 255 / 0.5);

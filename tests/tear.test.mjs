@@ -1,7 +1,7 @@
 // Run with `npm test` (Node strips the TypeScript types on import).
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { tearTimeline, PIN, REST, SUCK_FROM, WHITE_FROM, SECTION_AT, ZOOM_MAX } from '../src/tear/timeline.ts'
+import { tearTimeline, PIN, POUR_BY, REST, SUCK_FROM, WHITE_FROM, SECTION_AT, ZOOM_MAX } from '../src/tear/timeline.ts'
 import { spine, bakeShape, branches, ROWS, RANGE } from '../src/tear/shape.ts'
 
 const range = (a, b, n = 600) => Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n)
@@ -15,6 +15,19 @@ test('before the stage pins the tear is there already, a line of light, and hold
   }
   // Alight, but a line: not yet a gap to see into
   assert.ok(REST > 0.1 && REST < 0.35, `rest ${REST}`)
+})
+
+test('the far light is out only once the stage has pinned: as it comes up the screen the dark round the tear is black to its edges', () => {
+  for (const s of [-3, -1, -0.5, -0.1, 0]) assert.equal(tearTimeline(s).pour, 0, `far light at ${s}`)
+  let last = 0
+  for (const s of range(0, PIN)) {
+    const p = tearTimeline(s).pour
+    assert.ok(p >= last - 1e-12, `the far light fell at ${s}`)
+    last = p
+  }
+  // All of it is out well before the camera sets off
+  assert.equal(tearTimeline(POUR_BY).pour, 1)
+  assert.ok(POUR_BY < SUCK_FROM)
 })
 
 test('the tear opens all the way as the page scrolls, and never closes on the way down', () => {
